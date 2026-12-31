@@ -11,7 +11,7 @@
 | `E听说自动答题-v2.0.1.apk` | 可直接安装的 APK（已内置脚本与词库） |
 | `etingshuo_word_pk_auto.js` | 同版本 AutoX.js 脚本源码（约 3062 行，无第三方依赖） |
 | `starter_unit_1_words.json` | 本地词库：Starter Unit 1 示例 45 词，运行时会自动追加生词 |
-| `README_etingshuo.md` | 本使用说明 |
+| `README.md` | 本使用说明 |
 
 ## 快速开始（安装 APK，推荐）
 
