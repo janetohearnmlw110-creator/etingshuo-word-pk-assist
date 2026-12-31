@@ -1,0 +1,328 @@
+{
+  "name": "人教版七年级上册 Starter Unit 1 示例词库",
+  "version": 1,
+  "description": "用于 E听说中学 单词PK 自动答题脚本的本地词库。pos 使用词性缩写（n/v/adj/adv/pron/prep/conj/interj/art/num/abbr/aux），可省略；proper=true 表示人名、地名等专有名词；meanings 可写多条中文释义。",
+  "words": [
+    {
+      "word": "unit",
+      "phonetic": "/ˈjuːnɪt/",
+      "pos": ["n"],
+      "meanings": ["单元"],
+      "aliases": []
+    },
+    {
+      "word": "starter unit",
+      "phonetic": "/ˈstɑːtə(r) ˈjuːnɪt/",
+      "pos": [],
+      "meanings": ["过渡单元"],
+      "aliases": []
+    },
+    {
+      "word": "section",
+      "phonetic": "/ˈsekʃn/",
+      "pos": ["n"],
+      "meanings": ["部分；地区"],
+      "aliases": []
+    },
+    {
+      "word": "greet",
+      "phonetic": "/ɡriːt/",
+      "pos": ["v"],
+      "meanings": ["招呼；问候"],
+      "aliases": []
+    },
+    {
+      "word": "each",
+      "phonetic": "/iːtʃ/",
+      "pos": ["adj", "pron"],
+      "meanings": ["每个；各自"],
+      "aliases": []
+    },
+    {
+      "word": "other",
+      "phonetic": "/ˈʌðə(r)/",
+      "pos": ["pron", "adj"],
+      "meanings": ["另外的人（或物）", "另外的", "其他的"],
+      "aliases": []
+    },
+    {
+      "word": "each other",
+      "phonetic": "/ˌiːtʃ ˈʌðə(r)/",
+      "pos": [],
+      "meanings": ["互相；彼此"],
+      "aliases": []
+    },
+    {
+      "word": "oh",
+      "phonetic": "/əʊ/",
+      "pos": ["interj"],
+      "meanings": ["哦；啊"],
+      "aliases": []
+    },
+    {
+      "word": "everyone",
+      "phonetic": "/ˈevriwʌn/",
+      "pos": ["pron"],
+      "meanings": ["每人；所有人"],
+      "aliases": []
+    },
+    {
+      "word": "start",
+      "phonetic": "/stɑːt/",
+      "pos": ["v"],
+      "meanings": ["开始；着手"],
+      "aliases": []
+    },
+    {
+      "word": "conversation",
+      "phonetic": "/ˌkɒnvəˈseɪʃn/",
+      "pos": ["n"],
+      "meanings": ["谈话；交谈"],
+      "aliases": []
+    },
+    {
+      "word": "spell",
+      "phonetic": "/spel/",
+      "pos": ["v"],
+      "meanings": ["用字母拼；拼写"],
+      "aliases": []
+    },
+    {
+      "word": "bell",
+      "phonetic": "/bel/",
+      "pos": ["n"],
+      "meanings": ["铃（声）；钟（声）"],
+      "aliases": []
+    },
+    {
+      "word": "Helen",
+      "phonetic": "/ˈhelən/",
+      "pos": [],
+      "proper": true,
+      "meanings": ["海伦"],
+      "aliases": []
+    },
+    {
+      "word": "Ella",
+      "phonetic": "/ˈelə/",
+      "pos": [],
+      "proper": true,
+      "meanings": ["埃拉"],
+      "aliases": []
+    },
+    {
+      "word": "Emma",
+      "phonetic": "/ˈemə/",
+      "pos": [],
+      "proper": true,
+      "meanings": ["埃玛", "艾玛"],
+      "aliases": []
+    },
+    {
+      "word": "Peter",
+      "phonetic": "/ˈpiːtə(r)/",
+      "pos": [],
+      "proper": true,
+      "meanings": ["彼得"],
+      "aliases": []
+    },
+    {
+      "word": "Brown",
+      "phonetic": "/braʊn/",
+      "pos": [],
+      "proper": true,
+      "meanings": ["布朗"],
+      "aliases": []
+    },
+    {
+      "word": "PRC",
+      "phonetic": "/ˌpiː ɑː(r) ˈsiː/",
+      "pos": ["abbr"],
+      "meanings": ["中华人民共和国"],
+      "aliases": []
+    },
+    {
+      "word": "PLA",
+      "phonetic": "/ˌpiː el ˈeɪ/",
+      "pos": ["abbr"],
+      "meanings": ["中国人民解放军"],
+      "aliases": []
+    },
+    {
+      "word": "VR",
+      "phonetic": "/ˌviː ˈɑː(r)/",
+      "pos": ["abbr"],
+      "meanings": ["虚拟现实"],
+      "aliases": []
+    },
+    {
+      "word": "WHO",
+      "phonetic": "/ˌdʌbljuː eɪtʃ ˈəʊ/",
+      "pos": ["abbr"],
+      "meanings": ["世界卫生组织"],
+      "aliases": []
+    },
+    {
+      "word": "UN",
+      "phonetic": "/ˌjuː ˈen/",
+      "pos": ["abbr"],
+      "meanings": ["联合国"],
+      "aliases": []
+    },
+    {
+      "word": "Miller",
+      "phonetic": "/ˈmɪlə(r)/",
+      "pos": [],
+      "proper": true,
+      "meanings": ["米勒"],
+      "aliases": []
+    },
+    {
+      "word": "hello",
+      "phonetic": "/həˈləʊ/",
+      "pos": ["interj"],
+      "meanings": ["你好；喂"],
+      "aliases": []
+    },
+    {
+      "word": "hi",
+      "phonetic": "/haɪ/",
+      "pos": ["interj"],
+      "meanings": ["嗨；喂"],
+      "aliases": []
+    },
+    {
+      "word": "how",
+      "phonetic": "/haʊ/",
+      "pos": ["adv"],
+      "meanings": ["怎样；如何"],
+      "aliases": []
+    },
+    {
+      "word": "do",
+      "phonetic": "/duː; də/",
+      "pos": ["aux", "v"],
+      "meanings": ["用于构成否定句和疑问句", "做", "干"],
+      "aliases": []
+    },
+    {
+      "word": "you",
+      "phonetic": "/juː; jə/",
+      "pos": ["pron"],
+      "meanings": ["你；您；你们"],
+      "aliases": []
+    },
+    {
+      "word": "people",
+      "phonetic": "/ˈpiːpl/",
+      "pos": ["n"],
+      "meanings": ["人；人们"],
+      "aliases": []
+    },
+    {
+      "word": "us",
+      "phonetic": "/ʌs; əs/",
+      "pos": ["pron"],
+      "meanings": ["我们"],
+      "aliases": []
+    },
+    {
+      "word": "go",
+      "phonetic": "/ɡəʊ/",
+      "pos": ["v"],
+      "meanings": ["去；走"],
+      "aliases": []
+    },
+    {
+      "word": "bye",
+      "phonetic": "/baɪ/",
+      "pos": ["interj"],
+      "meanings": ["再见"],
+      "aliases": []
+    },
+    {
+      "word": "it",
+      "phonetic": "/ɪt/",
+      "pos": ["pron"],
+      "meanings": ["它"],
+      "aliases": []
+    },
+    {
+      "word": "time",
+      "phonetic": "/taɪm/",
+      "pos": ["n"],
+      "meanings": ["时间；次"],
+      "aliases": []
+    },
+    {
+      "word": "for",
+      "phonetic": "/fɔː; fə(r)/",
+      "pos": ["prep"],
+      "meanings": ["为了；给；对"],
+      "aliases": []
+    },
+    {
+      "word": "morning",
+      "phonetic": "/ˈmɔːnɪŋ/",
+      "pos": ["n"],
+      "meanings": ["早晨；上午"],
+      "aliases": []
+    },
+    {
+      "word": "fine",
+      "phonetic": "/faɪn/",
+      "pos": ["adj"],
+      "meanings": ["健康的；美好的"],
+      "aliases": []
+    },
+    {
+      "word": "thanks",
+      "phonetic": "/θæŋks/",
+      "pos": ["interj", "n"],
+      "meanings": ["谢谢"],
+      "aliases": []
+    },
+    {
+      "word": "class",
+      "phonetic": "/klɑːs/",
+      "pos": ["n"],
+      "meanings": ["班级；课"],
+      "aliases": []
+    },
+    {
+      "word": "name",
+      "phonetic": "/neɪm/",
+      "pos": ["n"],
+      "meanings": ["名字；名称"],
+      "aliases": []
+    },
+    {
+      "word": "nice",
+      "phonetic": "/naɪs/",
+      "pos": ["adj"],
+      "meanings": ["令人愉快的；宜人的"],
+      "aliases": []
+    },
+    {
+      "word": "meet",
+      "phonetic": "/miːt/",
+      "pos": ["v"],
+      "meanings": ["遇见；相逢"],
+      "aliases": []
+    },
+    {
+      "word": "thank",
+      "phonetic": "/θæŋk/",
+      "pos": ["v"],
+      "meanings": ["感谢；谢谢"],
+      "aliases": []
+    },
+    {
+      "word": "goodbye",
+      "phonetic": "/ˌɡʊdˈbaɪ/",
+      "pos": ["interj", "n"],
+      "meanings": ["再见；再会"],
+      "aliases": ["good-bye", "good bye"]
+    }
+  ]
+}
