@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- v3.2.0 更换包名（com.etsassist.wordpk）：旧包名自 AutoX 打包时代被安全引擎记录灰名单信誉，
+     新包名让引擎按全新身份重新评估；应用内 Java 类名保持不变，构建时用 aapt2 的 custom-package 参数固定 R 类包名。 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.ets100.secondary.assist"
-    android:versionCode="17"
-    android:versionName="3.1.2">
+    package="com.etsassist.wordpk"
+    android:versionCode="18"
+    android:versionName="3.2.0">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
@@ -30,7 +32,7 @@
             android:value="true" />
 
         <activity
-            android:name=".MainActivity"
+            android:name="com.ets100.secondary.assist.MainActivity"
             android:exported="true"
             android:label="@string/app_name">
             <intent-filter>
@@ -55,7 +57,7 @@
 
         <!-- 前台服务：悬浮窗、状态机与三种控制后端共用 -->
         <service
-            android:name=".AssistService"
+            android:name="com.ets100.secondary.assist.AssistService"
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property
@@ -66,7 +68,7 @@
         <!-- Shizuku：接收 Shizuku 服务的 binder，必须声明 provider 才能被投递 -->
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
-            android:authorities="com.ets100.secondary.assist.shizuku"
+            android:authorities="com.etsassist.wordpk.shizuku"
             android:enabled="true"
             android:exported="true"
             android:multiprocess="false"

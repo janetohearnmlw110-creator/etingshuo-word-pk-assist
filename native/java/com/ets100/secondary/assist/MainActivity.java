@@ -28,6 +28,9 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
 import com.ets100.secondary.assist.wireless.WirelessDebug;
 
 import java.util.List;
@@ -40,6 +43,10 @@ public class MainActivity extends Activity {
     private TextView accessStatus, shizukuStatus, wirelessStatus;
     private LinearLayout accessPanel, shizukuPanel, wirelessPanel;
     private RadioButton rbAccess, rbShizuku, rbWireless;
+    private String pendingExportJson;
+
+    private static final int REQUEST_EXPORT = 4001;
+    private static final int REQUEST_IMPORT = 4002;
     private EditText etPairPort, etPairCode, etConnectPort, etHost;
     private CheckBox cbOnline;
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -119,7 +126,7 @@ public class MainActivity extends Activity {
         TextView title = text("E听说自动答题", 26, 0xFFF8FAFC, 0);
         title.setTypeface(null, Typeface.BOLD);
         root.addView(title);
-        root.addView(text("原生 Android 版 v3.1.0 · 三种控制模式", 13, 0xFF94A3B8, 0), lp(-2, 4));
+        root.addView(text("原生 Android 版 v3.2.0 · 三种控制模式（全新包名）", 13, 0xFF94A3B8, 0), lp(-2, 4));
 
         statusView = text("", 14, 0xFFE2E8F0, 0);
         statusView.setBackground(rounded(0xFF1E293B, 12));
@@ -262,6 +269,40 @@ public class MainActivity extends Activity {
             }
         });
         root.addView(cbOnline, lp(-2, 12));
+
+        // ---------------- 词库备份 ----------------
+        LinearLayout backupRow = new LinearLayout(this);
+        backupRow.setOrientation(LinearLayout.HORIZONTAL);
+        TextView btnExport = button("导出词库", 0xFF334155);
+        btnExport.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                try {
+                    pendingExportJson = new WordBank(MainActivity.this).exportJson();
+                    Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    i.setType("application/json");
+                    i.putExtra(Intent.EXTRA_TITLE, "starter_unit_1_words.json");
+                    startActivityForResult(i, REQUEST_EXPORT);
+                } catch (Throwable e) {
+                    toast("导出失败：" + e.getMessage());
+                }
+            }
+        });
+        TextView btnImport = button("导入词库", 0xFF334155);
+        btnImport.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                startActivityForResult(i, REQUEST_IMPORT);
+            }
+        });
+        LinearLayout.LayoutParams beLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+        beLp.rightMargin = dp(8);
+        backupRow.addView(btnExport, beLp);
+        backupRow.addView(btnImport, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        root.addView(backupRow, lp(-2, 12));
+        root.addView(text("备份/迁移自动收录的生词；换用新设备前先导出。", 11, 0xFF64748B, 0), lp(-2, 6));
 
         // ---------------- 通用按钮 ----------------
         TextView btnShow = button("显示悬浮窗并启动服务", 0xFF16A34A);
@@ -465,6 +506,44 @@ public class MainActivity extends Activity {
             }
         } catch (Throwable ignored) {}
         return false;
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        Uri uri = data.getData();
+        if (requestCode == REQUEST_EXPORT && pendingExportJson != null) {
+            try {
+                OutputStream out = getContentResolver().openOutputStream(uri);
+                out.write(pendingExportJson.getBytes("UTF-8"));
+                out.flush();
+                out.close();
+                toast("词库已导出");
+            } catch (Throwable e) {
+                toast("导出失败：" + e.getMessage());
+            }
+            pendingExportJson = null;
+        } else if (requestCode == REQUEST_IMPORT) {
+            try {
+                InputStream in = getContentResolver().openInputStream(uri);
+                ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
+                in.close();
+                String json = new String(bos.toByteArray(), "UTF-8");
+                if (new WordBank(this).importReplace(json)) {
+                    AssistService svc = AssistService.getInstance();
+                    if (svc != null) svc.reloadWordBank();
+                    toast("词库已导入并生效");
+                } else {
+                    toast("导入失败：文件不是有效的词库 JSON");
+                }
+            } catch (Throwable e) {
+                toast("导入失败：" + e.getMessage());
+            }
+        }
     }
 
     private void updateStatus() {

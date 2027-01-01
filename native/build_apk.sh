@@ -17,7 +17,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 if command -v cygpath >/dev/null 2>&1; then ROOT="$(cygpath -m "$ROOT")"; fi
 NATIVE="$ROOT/native"
 BUILD="${BUILD_DIR:-$NATIVE/build}"
-OUT="${OUT_APK:-$ROOT/E听说自动答题-v3.1.2.apk}"
+OUT="${OUT_APK:-$ROOT/E听说自动答题-v3.2.0.apk}"
 KS="${KEYSTORE:-$HOME/.android/debug.keystore}"
 KS_PASS="${KS_PASS:-android}"
 KEY_ALIAS="${KEY_ALIAS:-androiddebugkey}"
@@ -45,6 +45,7 @@ echo "==> [2/7] 链接资源 (aapt2 link)"
     --java "$BUILD/gen" \
     --min-sdk-version $MIN_SDK \
     --target-sdk-version $TARGET_SDK \
+    --custom-package com.ets100.secondary.assist \
     --auto-add-overlay
 
 echo "==> [3/7] 编译 Java (javac)"

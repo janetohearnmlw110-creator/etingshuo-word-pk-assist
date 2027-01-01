@@ -371,6 +371,44 @@ public final class WordBank {
         }
     }
 
+    /** 导出当前词库 JSON：优先私有文件内容，缺失时返回内置词库内容。 */
+    public synchronized String exportJson() {
+        try {
+            if (wordFile.exists()) return readUtf8(wordFile);
+        } catch (Exception ignored) {}
+        try {
+            return readAsset(context, ASSET_NAME);
+        } catch (Exception e) {
+            return "[]";
+        }
+    }
+
+    /** 用导入的 JSON 整体替换词库文件并重载内存词库；非法 JSON 时返回 false 且不改动原文件。 */
+    public synchronized boolean importReplace(String raw) {
+        try {
+            JSONArray words = wordsFromJson(raw);
+            JSONObject data = new JSONObject();
+            data.put("name", "人教版七年级上册 Starter Unit 1 示例词库");
+            data.put("version", 1);
+            data.put("description", "用于 E听说中学 单词PK 自动答题助手的本地词库；答对后会自动追加未收录生词。");
+            data.put("words", words);
+            if (!saveWordBankData(data)) return false;
+            reload();
+            return true;
+        } catch (Exception e) {
+            Log.w(TAG, "词库导入失败（原词库保持不变）：" + e);
+            return false;
+        }
+    }
+
+    /** 清空并按 内置词库 + 私有词库文件 重新加载内存词库。 */
+    public synchronized void reload() {
+        dict.clear();
+        dictKeys.clear();
+        loadAssetWords();
+        loadExternalFile();
+    }
+
     public synchronized boolean hasExactLocalWord(String prompt) {
         String key = normalizeWord(prompt);
         return !key.isEmpty() && dict.containsKey(key);

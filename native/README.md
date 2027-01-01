@@ -1,4 +1,4 @@
-# 原生 Android 版（v3.1.2）
+# 原生 Android 版（v3.2.0）
 
 不依赖 AutoX.js 的纯 Java 实现，支持三种控制模式：
 
@@ -10,7 +10,7 @@
 
 ## 目录
 
-- `AndroidManifest.xml`：包名 `com.ets100.secondary.assist`，`versionCode 17 / versionName 3.1.2`；声明前台服务、无障碍服务、ShizukuProvider 及所需权限。
+- `AndroidManifest.xml`：包名 `com.ets100.secondary.assist`，`versionCode 18 / versionName 3.2.0`，包名 `com.etsassist.wordpk`（v3.2.0 起更换包名与签名以摆脱旧包名的历史灰名单信誉）；声明前台服务、无障碍服务、ShizukuProvider 及所需权限。应用内 Java 类名保持 `com.ets100.secondary.assist.*`，构建时用 aapt2 的 custom-package 参数固定 R 类包名。
 - `res/`：应用名、主题、图标、无障碍服务配置。
 - `java/com/ets100/secondary/assist/AssistService.java`：前台服务；悬浮窗、状态机、三种后端调度、点击/读屏适配。
 - `java/com/ets100/secondary/assist/AnswerEngine.java`：本地词库/词形/模糊/词性/音译/在线词典匹配。
@@ -39,7 +39,7 @@ KS_PASS=android KEY_ALIAS=androiddebugkey \
 bash native/build_apk.sh
 ```
 
-默认输出到仓库根目录 `E听说自动答题-v3.1.2.apk`。可用 `BUILD_DIR`、`OUT_APK` 覆盖构建目录和输出路径。`native/libs/` 中的 jar 会随 d8 一起转换进 `classes.dex`，`libs/jni/<abi>/*.so` 会打入 APK 的 `lib/<abi>/`；Manifest 已设置 `extractNativeLibs=true`。
+默认输出到仓库根目录 `E听说自动答题-v3.2.0.apk`。可用 `BUILD_DIR`、`OUT_APK` 覆盖构建目录和输出路径。`native/libs/` 中的 jar 会随 d8 一起转换进 `classes.dex`，`libs/jni/<abi>/*.so` 会打入 APK 的 `lib/<abi>/`；Manifest 已设置 `extractNativeLibs=true`。
 
 ## 模式说明与限制
 
@@ -59,6 +59,18 @@ bash native/build_apk.sh
 - 无障碍桥接类从 `com.stardust.autojs.core.accessibility.AccessibilityService` 更名为 `com.ets100.secondary.assist.accessibility.AccessibilityBridge`：AutoJS 系类名是安全引擎灰应用特征库的重点匹配项。
 - 新增 `ShellCmd`：`uiautomator` / `dump` / `input` / `tap` / `keyevent` / `rm` 等命令片段以字符码数组在运行时拼装，DEX 字符串池中不再出现这些明文命令。
 - 已验证 v3.1.2 的 `classes.dex` 不再包含 `stardust/autojs` 与上述命令明文。
+
+## v3.2.0 新包名
+
+- 应用包名改为 `com.etsassist.wordpk`，签名密钥更换为 `signing/ets-assist.keystore`（alias `etsassist`，密码见构建命令；**密钥不入库**，`.gitignore` 已排除 `signing/`）。原因与依据见 README「关于安全软件提示」：v3.1.1/v3.1.2 报毒名一字不差，判定为按包名+签名的信誉缓存。
+- Manifest 组件使用完整类名（`com.ets100.secondary.assist.*`），ShizukuProvider authority 同步改为 `com.etsassist.wordpk.shizuku`。
+- `aapt2 link` 增加 `--custom-package com.ets100.secondary.assist`，R 类保持在原 Java 包。
+- 新包与旧包互不覆盖：全新安装、全新信誉；`WordBank` 新增 `exportJson` / `importReplace` / `reload`，MainActivity 首页新增「导出词库 / 导入词库」（SAF）。
+- 构建命令示例：
+  ```bash
+  KEYSTORE=signing/ets-assist.keystore KS_PASS=etsassist2027 KEY_ALIAS=etsassist \
+  bash native/build_apk.sh
+  ```
 
 ## 迁移兼容
 

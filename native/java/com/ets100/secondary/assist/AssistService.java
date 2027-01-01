@@ -231,6 +231,12 @@ public class AssistService extends Service {
         return s != null && s.panelShown;
     }
 
+    public WordBank getWordBank() { return wordBank; }
+
+    public void reloadWordBank() {
+        if (wordBank != null) wordBank.reload();
+    }
+
     /** 主界面调用：若服务已连接则显示面板并返回 true。 */
     public static boolean showPanelFromActivity() {
         final AssistService s = instance;
