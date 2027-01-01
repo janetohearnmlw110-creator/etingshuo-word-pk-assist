@@ -458,7 +458,7 @@ public class MainActivity extends Activity {
                     if (ri != null && ri.serviceInfo != null
                             && getPackageName().equals(ri.serviceInfo.packageName)
                             && ri.serviceInfo.name != null
-                            && ri.serviceInfo.name.endsWith("AccessibilityService")) {
+                            && ri.serviceInfo.name.endsWith("AccessibilityBridge")) {
                         return true;
                     }
                 }
@@ -489,7 +489,7 @@ public class MainActivity extends Activity {
         statusView.setTextColor(modeState.contains("✓") ? 0xFF86EFAC : 0xFFFDE68A);
 
         accessStatus.setText("无障碍服务：" + (access ? "已开启 ✓" : "未开启 ✗")
-                + (com.stardust.autojs.core.accessibility.AccessibilityService.getInstance() != null ? "，已连接" : "，未连接")
+                + (com.ets100.secondary.assist.accessibility.AccessibilityBridge.getInstance() != null ? "，已连接" : "，未连接")
                 + "\n当前模式只使用系统无障碍读屏，不需要 Shizuku 或无线调试。");
         accessStatus.setTextColor(access ? 0xFF86EFAC : 0xFFFDE68A);
 

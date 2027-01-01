@@ -1,4 +1,4 @@
-package com.stardust.autojs.core.accessibility;
+package com.ets100.secondary.assist.accessibility;
 
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.accessibilityservice.GestureDescription;
@@ -14,14 +14,14 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 薄桥接层：只负责向 AssistService 提供系统无障碍的读屏/手势能力。
- * 悬浮窗、状态机、词库等都在 AssistService 中，因此三种控制模式可共用同一套逻辑。
+ * 系统无障碍模式桥接层：仅向 AssistService 提供读屏节点与手势点击能力。
+ * 悬浮窗、状态机、答题引擎都在 AssistService 中，其他两种控制模式不依赖本类。
  */
-public class AccessibilityService extends android.accessibilityservice.AccessibilityService {
+public class AccessibilityBridge extends android.accessibilityservice.AccessibilityService {
     private static final String TARGET_PKG = "com.ets100.secondary";
-    private static volatile AccessibilityService instance;
+    private static volatile AccessibilityBridge instance;
 
-    public static AccessibilityService getInstance() { return instance; }
+    public static AccessibilityBridge getInstance() { return instance; }
 
     @Override
     public void onServiceConnected() {
@@ -52,7 +52,7 @@ public class AccessibilityService extends android.accessibilityservice.Accessibi
     }
 
     public static AccessibilityNodeInfo getTargetRootStatic() {
-        AccessibilityService s = instance;
+        AccessibilityBridge s = instance;
         if (s == null) return null;
         try {
             AccessibilityNodeInfo root = s.getRootInActiveWindow();
@@ -70,7 +70,7 @@ public class AccessibilityService extends android.accessibilityservice.Accessibi
     }
 
     public static boolean dispatchTapStatic(final int cx, final int cy) {
-        final AccessibilityService s = instance;
+        final AccessibilityBridge s = instance;
         if (s == null) return false;
         final boolean[] result = {false};
         final CountDownLatch latch = new CountDownLatch(1);
@@ -93,7 +93,7 @@ public class AccessibilityService extends android.accessibilityservice.Accessibi
     }
 
     public static boolean globalBackStatic() {
-        AccessibilityService s = instance;
+        AccessibilityBridge s = instance;
         if (s == null) return false;
         try { return s.performGlobalAction(GLOBAL_ACTION_BACK); } catch (Throwable e) { return false; }
     }

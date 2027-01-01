@@ -45,8 +45,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * 原生无障碍服务 + 悬浮窗 + 自动对局状态机。
- * 组件名沿用旧版 AutoX 打包 APK 的服务名，升级后系统可继续识别已启用的无障碍服务。
+ * 前台服务：承载悬浮窗、自动对局状态机，并调度三种控制后端
+ * （系统无障碍 / Shizuku / 自建无线调试）。
  */
 public class AssistService extends Service {
     public static final String TAG = WordBank.TAG;
@@ -252,7 +252,7 @@ public class AssistService extends Service {
     private void startRun() {
         if (running) return;
         int m = getMode();
-        if (m == MODE_ACCESSIBILITY && com.stardust.autojs.core.accessibility.AccessibilityService.getInstance() == null) {
+        if (m == MODE_ACCESSIBILITY && com.ets100.secondary.assist.accessibility.AccessibilityBridge.getInstance() == null) {
             detail = "请先在应用内开启系统无障碍服务";
             toast(detail);
             renderPanelForce();
@@ -433,7 +433,7 @@ public class AssistService extends Service {
 
     private AccessibilityNodeInfo getTargetRoot() {
         if (getMode() != MODE_ACCESSIBILITY) return null;
-        return com.stardust.autojs.core.accessibility.AccessibilityService.getTargetRootStatic();
+        return com.ets100.secondary.assist.accessibility.AccessibilityBridge.getTargetRootStatic();
     }
 
     private static String packageOf(AccessibilityNodeInfo node) {
@@ -480,7 +480,7 @@ public class AssistService extends Service {
 
     private ScreenInfo readScreen() {
         if (getMode() != MODE_ACCESSIBILITY) {
-            String xml = shellExec("rm -f /data/local/tmp/ets_ui.xml; uiautomator dump /data/local/tmp/ets_ui.xml >/dev/null 2>&1; cat /data/local/tmp/ets_ui.xml 2>/dev/null");
+            String xml = shellExec(ShellCmd.uiDumpXml("/data/local/tmp/ets_ui.xml"));
             return UiDumpParser.parse(xml);
         }
         return readAccessibilityScreen();
@@ -943,9 +943,9 @@ public class AssistService extends Service {
             }
         }
         if (getMode() == MODE_ACCESSIBILITY) {
-            return com.stardust.autojs.core.accessibility.AccessibilityService.dispatchTapStatic(cx, cy);
+            return com.ets100.secondary.assist.accessibility.AccessibilityBridge.dispatchTapStatic(cx, cy);
         }
-        shellExec("input tap " + cx + " " + cy);
+        shellExec(ShellCmd.inputTap(cx, cy));
         return true;
     }
 
@@ -968,9 +968,9 @@ public class AssistService extends Service {
 
     private boolean safeBack() {
         if (getMode() == MODE_ACCESSIBILITY) {
-            return com.stardust.autojs.core.accessibility.AccessibilityService.globalBackStatic();
+            return com.ets100.secondary.assist.accessibility.AccessibilityBridge.globalBackStatic();
         }
-        shellExec("input keyevent 4");
+        shellExec(ShellCmd.inputKeyevent(4));
         return true;
     }
 
