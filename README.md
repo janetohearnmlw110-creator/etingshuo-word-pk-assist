@@ -14,6 +14,7 @@
 | `starter_unit_1_words.json` | 本地词库：Starter Unit 1 示例 45 词，运行时会自动追加生词 |
 | `tests/answer_engine_test.js` | 离线回归测试（Node.js，16 项，不需要手机或网络） |
 | `README.md` | 本使用说明 |
+| `LICENSE` | MIT + NO CLAUDE License（MITNC-1.0）许可证全文 |
 
 ## 快速开始（安装 APK，推荐）
 
@@ -183,3 +184,10 @@ node tests/answer_engine_test.js
 3. 自动收录仅在确认答对后触发；未答对或无法确定答案的题目不会写入，避免污染词库。
 4. 若系统开启省电限制、后台清理或自动断开无障碍，可能导致悬浮窗或自动操作失效；请给本应用 / AutoX.js 开启后台运行与电池白名单。
 5. 自动答题可能违反目标 App 的用户协议或学校作业诚信要求，请仅在合法合规、自己有权使用的练习场景中使用，并自行承担账号与使用风险。
+
+## 许可协议
+
+本项目采用 **MIT + NO CLAUDE License（MITNC-1.0）**，SPDX 标识为 `LicenseRef-MITNC-1.0`，完整条款见 [LICENSE](LICENSE)。
+
+- 除 **Anthropic, PBC** 及其关联方、代表其行事的个人或承包商，以及由其运营或控制的爬虫、训练/评估管线、Claude、Claude Code 等自动化系统外，其他个人和组织均可按 MIT 风格条款自由使用、修改、分发和商用。
+- 该协议保留针对上述排除对象的全部权利（含文本与数据挖掘权），属于 source-available 许可证，不是 OSI 定义的开源许可证。

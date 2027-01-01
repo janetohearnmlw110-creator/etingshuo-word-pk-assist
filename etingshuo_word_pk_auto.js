@@ -3,6 +3,8 @@
  *  E听说中学（com.ets100.secondary）·「单词PK」全自动连续对局脚本
  *  适用运行时：AutoX.js 6.x（Rhino 引擎 + 无障碍服务）
  *  文件编码：UTF-8    依赖：无第三方依赖（只用 AutoX.js 内置模块与 Java 标准库）
+ *  许可协议：MIT + NO CLAUDE License（MITNC-1.0）
+ *  SPDX-License-Identifier: LicenseRef-MITNC-1.0（完整条款见仓库根目录 LICENSE）
  * ----------------------------------------------------------------------------
  *  说明：
  *  1. AutoX.js 实际公开的悬浮窗接口是 floaty.rawWindow() / floaty.window()，
