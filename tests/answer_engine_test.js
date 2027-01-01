@@ -106,7 +106,12 @@ vm.runInContext(
     " lookupLocal: lookupLocal," +
     " pickOptionByGloss: pickOptionByGloss," +
     " glossTokens: glossTokens," +
-    " saveWordBankData: saveWordBankData" +
+    " saveWordBankData: saveWordBankData," +
+    " state: state," +
+    " settlePending: settlePending," +
+    " onlineCacheGet: onlineCacheGet," +
+    " onlineCacheSet: onlineCacheSet," +
+    " onlineLookup: onlineLookup" +
     "};",
     sandbox
 );
@@ -176,6 +181,12 @@ test("专有名词 Peter 匹配中文名", function () {
 test("短词不再因编辑距离误配（form 不应匹配 for）", function () {
     const hit = api.lookupLocal("form");
     assert.strictEqual(hit, null, "form 不应模糊匹配到 for");
+});
+
+test("本地词库查询不会命中 Object 原型属性", function () {
+    ["constructor", "toString", "hasOwnProperty", "__proto__"].forEach(function (w) {
+        assert.strictEqual(api.lookupLocal(w), null, w + " 不应命中原型");
+    });
 });
 
 test("较长词仍支持编辑距离 1 的模糊匹配", function () {
@@ -258,6 +269,44 @@ test("词库保存：临时文件校验失败时不碰原词库", function () {
     assert.strictEqual(api.saveWordBankData(bankPath, { version: 2 }), false);
     assert.strictEqual(fakeFS.get(bankPath), oldBank);
     assert.strictEqual(fakeFS.has(bankPath + ".tmp"), false);
+});
+
+test("题目推进只补记分数，不自动写入词库", function () {
+    api.state.running = true;
+    api.state.runToken = 0;
+    api.state.roundScore = 0;
+    const p = {
+        key: "1/10|zzzz",
+        prompt: "zzzz",
+        optionText: "n. 测试释义",
+        clickedAt: Date.now(),
+        clicked: true,
+        scoreAwarded: false,
+        wrong: false,
+        learnAttempted: false
+    };
+    api.state.pending = p;
+    api.settlePending(0, "进入下一题");
+    assert.strictEqual(api.state.roundScore, 10, "3.5 秒内推进仍补记 10 分");
+    assert.strictEqual(p.learnAttempted, false, "没有明确答对反馈时不得触发自动收录");
+    api.state.running = false;
+});
+
+test("在线词典：成功结果长期缓存", function () {
+    api.onlineCacheSet("probe", "探测；测试", 1000);
+    const hit = api.onlineCacheGet("probe", 1000 + 24 * 3600 * 1000);
+    assert.strictEqual(hit.hit, true);
+    assert.strictEqual(hit.value, "探测；测试");
+});
+
+test("在线词典：失败缓存 60 秒后允许重试", function () {
+    api.onlineCacheSet("probe-fail", null, 1000);
+    const before = api.onlineCacheGet("probe-fail", 1000 + 59999);
+    assert.strictEqual(before.hit, true);
+    assert.strictEqual(before.value, null);
+    const after = api.onlineCacheGet("probe-fail", 1000 + 60000);
+    assert.strictEqual(after.hit, false, "超过 TTL 应重新查询");
+    assert.strictEqual(api.onlineCacheGet("missing", 0).hit, false);
 });
 
 console.log("\n" + passed + " passed, " + failures.length + " failed");

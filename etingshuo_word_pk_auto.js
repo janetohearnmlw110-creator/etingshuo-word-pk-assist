@@ -35,6 +35,7 @@ var CONFIG = {
     CLICK_RETRY_MS: 800,             // 点击后无反馈，800ms 后重试一次坐标点击
     ONLINE_LOOKUP: true,             // 本地词库未命中时是否查在线词典
     ONLINE_TIMEOUT_MS: 800,          // 在线词典总超时（严格 800ms）
+    ONLINE_FAIL_CACHE_MS: 60000,     // 在线查询失败只短缓存 60 秒，之后允许重试
     ONLINE_CONNECT_TIMEOUT_MS: 350,
     ONLINE_READ_TIMEOUT_MS: 400,
     PANEL_WIDTH_DP: 300,             // 悬浮窗宽度（dp）
@@ -877,13 +878,13 @@ function lookupLocal(prompt) {
     if (!p) return null;
     if (Object.prototype.hasOwnProperty.call(LOCAL_CACHE, p)) return LOCAL_CACHE[p];
     var result = null;
-    if (DICT[p]) {
+    if (Object.prototype.hasOwnProperty.call(DICT, p)) {
         result = { entry: DICT[p], how: "精确" };
     }
     if (!result) {
         var vars = wordVariants(p);
         for (var i = 0; i < vars.length; i++) {
-            if (DICT[vars[i]]) {
+            if (Object.prototype.hasOwnProperty.call(DICT, vars[i])) {
                 result = { entry: DICT[vars[i]], how: "词形变体" };
                 break;
             }
@@ -1057,11 +1058,27 @@ function fetchYoudaoExplain(word) {
     }
 }
 
+// 在线查询缓存：成功结果本次运行内复用；超时/网络错误只缓存 60 秒，避免一次断网永久放弃该词
+function onlineCacheSet(key, text, now) {
+    var at = typeof now === "number" ? now : Date.now();
+    ONLINE_CACHE[key] = { ok: !!text, text: text || null, at: at };
+}
+
+function onlineCacheGet(key, now) {
+    if (!Object.prototype.hasOwnProperty.call(ONLINE_CACHE, key)) return { hit: false, value: null };
+    var c = ONLINE_CACHE[key];
+    var t = typeof now === "number" ? now : Date.now();
+    if (c && c.ok) return { hit: true, value: c.text || null };
+    if (c && !c.ok && (t - c.at) < CONFIG.ONLINE_FAIL_CACHE_MS) return { hit: true, value: null };
+    return { hit: false, value: null };
+}
+
 function onlineLookup(word, token) {
     if (!CONFIG.ONLINE_LOOKUP) return null;
     var key = normalizeWord(word);
     if (!key) return null;
-    if (Object.prototype.hasOwnProperty.call(ONLINE_CACHE, key)) return ONLINE_CACHE[key];
+    var cached = onlineCacheGet(key);
+    if (cached.hit) return cached.value;
     var holder = { done: false, text: null };
     try {
         threads.start(function () {
@@ -1074,7 +1091,7 @@ function onlineLookup(word, token) {
             }
         });
     } catch (e2) {
-        ONLINE_CACHE[key] = null;
+        onlineCacheSet(key, null);
         return null;
     }
     var deadline = Date.now() + CONFIG.ONLINE_TIMEOUT_MS;
@@ -1083,12 +1100,12 @@ function onlineLookup(word, token) {
         sleep(25);
     }
     if (!holder.done) {
-        ONLINE_CACHE[key] = null; // 超时缓存，避免同一个生词反复卡 800ms
+        onlineCacheSet(key, null); // 超时短暂缓存，避免同一个生词反复卡 800ms
         logi("在线词典超时（" + CONFIG.ONLINE_TIMEOUT_MS + "ms）：" + key);
         return null;
     }
-    ONLINE_CACHE[key] = holder.text || null;
-    return ONLINE_CACHE[key];
+    onlineCacheSet(key, holder.text || null);
+    return holder.text || null;
 }
 
 function matchByOnline(prompt, options, token) {
@@ -2099,9 +2116,9 @@ function settlePending(token, why) {
     if (!p.clicked) return; // 点击未成功派发，不计分
     // 没捕捉到反馈时：只有题目在点击后很快推进（3.5 秒内）才按答对补记 10 分；
     // 若拖到超时/长时间无反馈，多半是点击没生效，不虚增分数。
+    // 注意：这里只补记分数，不写入词库——没有明确答对反馈就自动收录可能把错答案学进去。
     if (Date.now() - p.clickedAt <= 3500) {
         addRoundScore(token, 10, why || "题目已推进");
-        learnPendingWord(p, why || "题目已推进");
     } else {
         logi("题目推进但未捕捉到答对/答错反馈，且距点击较久，本局不计分");
     }
