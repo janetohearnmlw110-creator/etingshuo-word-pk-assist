@@ -418,7 +418,8 @@ function pickOptionByGloss(optList, entryPos, entryTokens, entryProper, minGloss
             second = cand;
         }
     }
-    if (best && best.gloss > threshold) return best;
+    // 两个选项得分完全相同说明仅凭释义/词性无法区分，宁可跳过也不猜首项
+    if (best && best.gloss > threshold && (!second || best.total > second.total)) return best;
     return null;
 }
 
@@ -702,30 +703,50 @@ function writeUtf8File(path, content) {
     }
 }
 
-// 先写临时文件再替换，尽量降低写入中途被杀导致词库损坏的概率。
+// 先写临时文件并读回校验，再替换；替换失败时还原备份，任何一步失败都保留原词库。
 function saveWordBankData(path, data) {
     var text = JSON.stringify(data, null, 2);
     var tmp = path + ".tmp";
+    var bak = path + ".bak";
+    var tmpFile = new java.io.File(tmp);
+    var dstFile = new java.io.File(path);
+    var bakFile = new java.io.File(bak);
     try {
-        var dir = new java.io.File(path).getParentFile();
+        var dir = dstFile.getParentFile();
         if (dir && !dir.exists()) dir.mkdirs();
+        // 上次替换中途被杀：原文件还在备份里，先恢复
+        if (!dstFile.exists() && bakFile.exists()) {
+            try { bakFile.renameTo(dstFile); } catch (eRecover) {}
+        }
         writeUtf8File(tmp, text);
-        var tmpFile = new java.io.File(tmp);
-        var dstFile = new java.io.File(path);
-        if (tmpFile.renameTo(dstFile)) return true;
-        try { dstFile.delete(); } catch (eDel) {}
-        if (tmpFile.renameTo(dstFile)) return true;
+        var check = JSON.parse(files.read(tmp));
+        if (!check || !Array.isArray(check.words)) throw new Error("临时词库校验失败");
+        // Android 同目录 rename 通常可直接覆盖旧文件（原子替换）
+        if (tmpFile.renameTo(dstFile)) {
+            try { if (bakFile.exists()) bakFile.delete(); } catch (eBak0) {}
+            return true;
+        }
+        // 少数文件系统不允许 rename 覆盖：先把原文件改名为备份，再替换
+        if (dstFile.exists()) {
+            if (bakFile.exists()) bakFile.delete();
+            if (!dstFile.renameTo(bakFile)) throw new Error("无法备份原词库");
+        }
+        if (tmpFile.renameTo(dstFile)) {
+            try { if (bakFile.exists()) bakFile.delete(); } catch (eBak) {}
+            return true;
+        }
+        // 替换失败：还原备份
+        if (bakFile.exists()) {
+            try { if (dstFile.exists()) dstFile.delete(); } catch (eDst) {}
+            bakFile.renameTo(dstFile);
+        }
+        logi("词库替换失败，已保留原词库：" + path);
     } catch (e) {
         logi("词库临时文件写入失败：" + e);
+        try { if (bakFile.exists() && !dstFile.exists()) bakFile.renameTo(dstFile); } catch (eRestore) {}
     }
-    try { new java.io.File(tmp).delete(); } catch (e2) {}
-    try {
-        writeUtf8File(path, text);
-        return true;
-    } catch (e3) {
-        logi("词库写入失败：" + e3);
-        return false;
-    }
+    try { if (tmpFile.exists()) tmpFile.delete(); } catch (e2) {}
+    return false;
 }
 
 function learnPendingWord(pending, why) {
@@ -847,7 +868,8 @@ function wordVariants(p) {
     return out;
 }
 
-// 本地词库：精确 → 小写/词形变体 → 编辑距离模糊（长度≥8 允许 2，长度≥4 允许 1）
+// 本地词库：精确 → 小写/词形变体 → 编辑距离模糊（长度≥9 允许 2，长度≥5 允许 1）
+// 模糊匹配要求首字母相同，避免把 form 误配到 for 这类短词/形近词。
 function lookupLocal(prompt) {
     var p = normalizeWord(prompt);
     if (!p) return null;
@@ -866,13 +888,14 @@ function lookupLocal(prompt) {
         }
     }
     if (!result) {
-        var maxD = p.length >= 8 ? 2 : (p.length >= 4 ? 1 : 0);
+        var maxD = p.length >= 9 ? 2 : (p.length >= 5 ? 1 : 0);
         if (maxD > 0) {
             var bestKey = null;
             var bestD = maxD + 1;
             for (var k = 0; k < DICT_KEYS.length; k++) {
                 var key = DICT_KEYS[k];
-                if (key.length < 3) continue;
+                if (key.length < 5) continue;
+                if (key.charAt(0) !== p.charAt(0)) continue;
                 if (Math.abs(key.length - p.length) > maxD) continue;
                 var d = levenshtein(p, key, maxD);
                 if (d <= maxD && d < bestD) {
@@ -961,6 +984,8 @@ function vowelGroups(word) {
 function matchByTransliteration(prompt, options) {
     var word = normText(prompt);
     if (!/^[A-Z][a-z'\-]+(?:\s+[A-Z][a-z'\-]+)*$/.test(word)) return null;
+    // 句首大写的常用功能词（This/Everyone/Which…）不是人名，不能走音译匹配
+    if (FUNCTION_POS[word.toLowerCase()]) return null;
     var initial = word.charAt(0).toUpperCase();
     var table = NAME_INITIALS[initial];
     if (!table) return null;
@@ -1104,9 +1129,8 @@ function inferPos(word) {
     var raw = normText(word);
     var w = raw.toLowerCase().replace(/[^a-z'\-]/g, "");
     if (!w) return { pos: [], reason: "" };
-    if (/^[A-Z][a-z'\-]+$/.test(raw)) return { pos: ["name"], reason: "专有名词" };
-    if (/^[A-Z]{2,5}$/.test(raw)) return { pos: ["abbr"], reason: "缩写" };
     if (FUNCTION_POS[w]) return { pos: FUNCTION_POS[w].slice(), reason: "常用功能词" };
+    if (/^[A-Z]{2,5}$/.test(raw)) return { pos: ["abbr"], reason: "缩写" };
     var out = [];
     function add(p) {
         if (out.indexOf(p) < 0) out.push(p);
@@ -1122,10 +1146,13 @@ function inferPos(word) {
     }
     if (/ed$/.test(w) && w.length > 3) add("v");
     if (/en$/.test(w) && w.length > 4) add("v");
-    return { pos: out, reason: out.length ? "后缀推测" : "" };
+    if (out.length) return { pos: out, reason: "后缀推测" };
+    // 词性后缀/功能词都排除后，才把首字母大写词当作专有名词
+    if (/^[A-Z][a-z'\-]+$/.test(raw)) return { pos: ["name"], reason: "专有名词" };
+    return { pos: [], reason: "" };
 }
 
-// 最后兜底：按推测词性选最可能项；无法推测或专名有多个候选时返回 null（不盲点）
+// 最后兜底：按推测词性作答；只有“唯一候选”或“唯一完全匹配项”时才点，否则返回 null（不盲点）
 function guessByPos(prompt, options) {
     var inf = inferPos(prompt);
     if (!inf.pos.length) return null;
@@ -1150,6 +1177,12 @@ function guessByPos(prompt, options) {
         if (hit) candidates.push(opt);
     }
     if (!candidates.length) return null;
+    if (candidates.length === 1) {
+        return {
+            option: candidates[0],
+            reason: "按词性推测(" + inf.pos.join("/") + "，唯一候选)"
+        };
+    }
     // 优先“词性集合完全一致”的选项
     var exact = [];
     for (var c = 0; c < candidates.length; c++) {
@@ -1162,11 +1195,14 @@ function guessByPos(prompt, options) {
         }
         if (allIn) exact.push(candidates[c]);
     }
-    var pick = exact.length ? exact[0] : candidates[0];
-    return {
-        option: pick,
-        reason: "按词性推测(" + inf.pos.join("/") + (candidates.length > 1 ? "，同词性取首项" : "") + ")"
-    };
+    if (exact.length === 1) {
+        return {
+            option: exact[0],
+            reason: "按词性推测(" + inf.pos.join("/") + "，唯一完全匹配)"
+        };
+    }
+    // 多个选项词性一致且无法进一步区分：放弃作答，避免随机猜错
+    return null;
 }
 
 /**
