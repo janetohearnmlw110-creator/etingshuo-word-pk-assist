@@ -8,13 +8,13 @@
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3ddc84?logo=android&logoColor=white)
 [![License](https://img.shields.io/badge/License-MITNC--1.0-blue)](LICENSE)
 
-> ### [⬇ 下载最新 v3.2.1 APK](https://github.com/janetohearnmlw110-creator/etingshuo-word-pk-assist/releases/download/v3.2.1/Etingshuo-Assist-v3.2.1.apk)
+> ### [⬇ 下载最新 v3.2.2 APK](https://github.com/janetohearnmlw110-creator/etingshuo-word-pk-assist/releases/download/v3.2.2/Etingshuo-Assist-v3.2.2.apk)
 >
-> 当前版本 **v3.2.1**（versionCode 19）｜包名 `com.etsassist.wordpk`｜约 2.7 MB
+> 当前版本 **v3.2.2**（versionCode 20）｜包名 `com.etsassist.wordpk`｜约 2.7 MB
 >
-> 已装 v3.2.0 可直接覆盖升级；旧包名版本需全新安装。
+> 已装 v3.2.0 / v3.2.1 可直接覆盖升级；旧包名版本需全新安装。
 >
-> SHA-256：`32eb0fe21ece61e7ea4ef61447908420fe0893efca4e30c70affe3b8499d7245`
+> SHA-256：`84a2ff95542dadc1da92fc21537aae43f5b4cf11f6826b3d3e23e2a644d70d10`
 
 面向安卓 App **E听说中学**（包名 `com.ets100.secondary`）「单词PK」模块的自动对局工具。打开单词PK页面后，悬浮窗点「开始」即可自动匹配、答题、结算并连续开局；未收录生词在明确答对后自动学习收录。
 
@@ -25,13 +25,13 @@
 - **原生实现**：v3.0.0 起脱离 AutoX.js；Java 业务层 + 零第三方 crate 的 Rust UI dump 解析核心（`libwordpk_core.so`），异常自动回退 Java 解析。
 - **词库自动学习与备份**：仅明确答对反馈才收录；支持导出/导入 JSON 词库，原子写盘 + `.bak` 回滚。
 
-> **v3.2.0 更换了包名与签名**（详见[关于安全软件提示](#关于安全软件提示)）：旧包名 `com.ets100.secondary.assist` 从 AutoX 打包时代（v2.0.1）起被安全引擎记录灰名单信誉，此后每次更新直接套用缓存结论。新包名 `com.etsassist.wordpk` + 新签名让引擎按全新身份评估；v3.2.1 沿用该包名与签名，可直接覆盖升级。
+> **v3.2.0 更换了包名与签名**（详见[关于安全软件提示](#关于安全软件提示)）：旧包名 `com.ets100.secondary.assist` 从 AutoX 打包时代（v2.0.1）起被安全引擎记录灰名单信誉，此后每次更新直接套用缓存结论。新包名 `com.etsassist.wordpk` + 新签名让引擎按全新身份评估；v3.2.1 / v3.2.2 沿用该包名与签名，可直接覆盖升级。
 
 ## 下载与文件说明
 
 | 文件 | 说明 |
 | --- | --- |
-| `E听说自动答题-v3.2.1.apk` | 最新版原生 APK（`com.etsassist.wordpk`，Rust 解析热路径，三种控制模式） |
+| `E听说自动答题-v3.2.2.apk` | 最新版原生 APK（`com.etsassist.wordpk`，Rust 解析热路径，三种控制模式） |
 | [`Releases`](https://github.com/janetohearnmlw110-creator/etingshuo-word-pk-assist/releases) | 推荐下载入口，附件统一命名 `Etingshuo-Assist-vX.Y.Z.apk`，含更新说明与校验值 |
 | `native/` | 原生 Android 工程源码（Java + Rust，含纯 SDK 构建脚本） |
 | `starter_unit_1_words.json` | 本地词库：Starter Unit 1 示例 45 词，运行时自动追加生词 |
@@ -44,6 +44,7 @@
 
 | 文件 | 说明 |
 | --- | --- |
+| `E听说自动答题-v3.2.1.apk` | 上一版原生 APK（Rust 解析热路径首版，保留用于对照或回退） |
 | `E听说自动答题-v3.2.0.apk` | 上一版原生 APK（新包名与签名首版，保留用于对照或回退） |
 | `E听说自动答题-v3.1.2.apk` | 旧包名的上一版原生 APK（含系统无障碍模式），保留用于对照或回退 |
 | `E听说自动答题-v3.1.1.apk` | 上一版原生 APK，保留用于对照或回退 |
@@ -56,9 +57,9 @@
 
 </details>
 
-## 快速开始（v3.2.1 原生版，推荐）
+## 快速开始（v3.2.2 原生版，推荐）
 
-1. **安装 APK**：将 `E听说自动答题-v3.2.1.apk` 传到手机安装；已装 v3.2.0 可直接覆盖升级。
+1. **安装 APK**：将 `E听说自动答题-v3.2.2.apk` 传到手机安装；已装 v3.2.0 / v3.2.1 可直接覆盖升级。
    - v3.2.0 使用全新包名 `com.etsassist.wordpk` 与全新签名（证书 SHA-256 `166238ff…1716`）：与旧包名应用**互不覆盖、可并存安装**；建议安装后卸载旧包名版本，避免两个悬浮窗同时操作。
    - 全新安装即全新信誉评估：v3.1.x 时代积累的灰名单信誉不再跟随。
    - 旧版应用私有目录里自动收录的词库无法迁移到新版；新版内置 45 个 Starter Unit 1 词条，答对后重新自动学习。新版新增「导出词库 / 导入词库」功能，以后换设备或重装可先导出备份。
@@ -283,13 +284,13 @@ v3.2.0 的对策：
 安装 APK 并选择一种控制模式（系统无障碍 / Shizuku / 自建无线调试），打开 E听说中学进入「单词PK」，让页面出现「开始PK」，再点悬浮窗「开始」。完整步骤见[快速开始](#快速开始v321-原生版推荐)。
 
 **E听说自动答题 APK 在哪里下载？**
-推荐从 [Releases](https://github.com/janetohearnmlw110-creator/etingshuo-word-pk-assist/releases/latest) 下载最新附件 `Etingshuo-Assist-vX.Y.Z.apk`；也可直接下载[仓库内 v3.2.1 APK](https://github.com/janetohearnmlw110-creator/etingshuo-word-pk-assist/raw/main/E%E5%90%AC%E8%AF%B4%E8%87%AA%E5%8A%A8%E7%AD%94%E9%A2%98-v3.2.1.apk)。
+推荐从 [Releases](https://github.com/janetohearnmlw110-creator/etingshuo-word-pk-assist/releases/latest) 下载最新附件 `Etingshuo-Assist-vX.Y.Z.apk`；也可直接下载[仓库内 v3.2.2 APK](https://github.com/janetohearnmlw110-creator/etingshuo-word-pk-assist/raw/main/E%E5%90%AC%E8%AF%B4%E8%87%AA%E5%8A%A8%E7%AD%94%E9%A2%98-v3.2.2.apk)。
 
 **E听说自动答题支持哪些安卓版本？安装会覆盖旧版吗？**
-支持 Android 8.0 及以上（minSdk 26 / targetSdk 34）。v3.2.1 沿用 `com.etsassist.wordpk` 包名与 v3.2.0 签名，可直接覆盖 v3.2.0；与旧包名 `com.ets100.secondary.assist` 的 v3.1.x 及更早版本互不覆盖。
+支持 Android 8.0 及以上（minSdk 26 / targetSdk 34）。v3.2.2 沿用 `com.etsassist.wordpk` 包名与 v3.2.0 签名，可直接覆盖 v3.2.0 / v3.2.1；与旧包名 `com.ets100.secondary.assist` 的 v3.1.x 及更早版本互不覆盖。
 
 **安装提示「发现风险 / 包含病毒 a.gray.devicemaster.a」怎么办？**
-这是旧包名+旧签名时代的历史灰名单信誉缓存；v3.2.0 起已更换包名与签名，v3.2.1 继续保持。若仍出现提示，说明引擎对「无障碍+悬浮窗+自动点击」组合有启发式判定，详见[关于安全软件提示](#关于安全软件提示)。
+这是旧包名+旧签名时代的历史灰名单信誉缓存；v3.2.0 起已更换包名与签名，v3.2.1 / v3.2.2 继续保持。若仍出现提示，说明引擎对「无障碍+悬浮窗+自动点击」组合有启发式判定，详见[关于安全软件提示](#关于安全软件提示)。
 
 **悬浮窗没有出现？**
 确认已授予「显示在其他应用上层 / 悬浮窗」权限，然后回到应用点「显示悬浮窗并启动服务」。若系统清理了后台，重新点一次即可。
@@ -328,7 +329,7 @@ KS_PASS=android KEY_ALIAS=androiddebugkey \
 bash native/build_apk.sh
 ```
 
-脚本默认输出 `E听说自动答题-v3.2.1.apk`；`native/libs/` 已包含 Shizuku API 13.0.0、Conscrypt 2.10.0（arm64-v8a / armeabi-v7a）等依赖。Rust 核心在构建时由 NDK clang 交叉编译为 `libwordpk_core.so`（两个 ABI 均按 16 KB 页对齐），无第三方 crate，可离线构建。签名密钥不入库，构建前请通过 `KEYSTORE` / `KS_PASS` / `KEY_ALIAS` 指定。
+脚本默认输出 `E听说自动答题-v3.2.2.apk`；`native/libs/` 已包含 Shizuku API 13.0.0、Conscrypt 2.10.0（arm64-v8a / armeabi-v7a）等依赖。Rust 核心在构建时由 NDK clang 交叉编译为 `libwordpk_core.so`（两个 ABI 均按 16 KB 页对齐），无第三方 crate，可离线构建。签名密钥不入库，构建前请通过 `KEYSTORE` / `KS_PASS` / `KEY_ALIAS` 指定。
 
 **Rust 解析核心单元测试**（在具备主机链接器的环境运行）：
 
@@ -347,6 +348,7 @@ node tests/answer_engine_test.js
 
 ## 更新记录
 
+- **v3.2.2（versionCode 20）**：主界面状态刷新在文本未变化时跳过重复 `setText` 与改色，减少无意义的布局和重绘，降低待机刷新开销；沿用 v3.2.0 包名与签名，可直接覆盖升级。
 - **v3.2.1（versionCode 19）**：用零第三方依赖的 Rust 原生库重写 Shizuku / 无线调试模式的 UI dump 解析热路径（单次扫描完成 XML 提取、实体解码、文本归一化、过滤、去重与稳定排序），保留 Java 自动回退；构建脚本接入 NDK 交叉编译，两个 ABI 的 `libwordpk_core.so` 均按 16 KB 页对齐；沿用 v3.2.0 包名与签名，可直接覆盖升级。
 - **v3.2.0（versionCode 18）**：更换包名为 `com.etsassist.wordpk` 并启用全新签名（证书 SHA-256 `166238ff…1716`），摆脱旧包名+旧签名的历史灰名单信誉（v3.1.1 与 v3.1.2 报毒名完全一致，判定为按包名/签名缓存的信誉而非逐包分析）；无障碍模式保留；新增「导出词库 / 导入词库」备份功能；**与旧包名应用不互通、需全新安装**，旧版词库无法迁移。
 - **v3.1.2（versionCode 17）**：降低安全软件误报——无障碍桥接层改名为自有包 `com.ets100.secondary.assist.accessibility.AccessibilityBridge`（升级后需重新开启一次系统无障碍）；`uiautomator` / `input tap` / `input keyevent` 命令片段改为运行时拼装，安装包内不再含这些明文命令；新增「关于安全软件提示」说明。

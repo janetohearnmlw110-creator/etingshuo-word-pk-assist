@@ -44,6 +44,10 @@ public class MainActivity extends Activity {
     private LinearLayout accessPanel, shizukuPanel, wirelessPanel;
     private RadioButton rbAccess, rbShizuku, rbWireless;
     private String pendingExportJson;
+    private String lastStatusText = "";
+    private String lastAccessText = "";
+    private String lastShizukuText = "";
+    private String lastWirelessText = "";
 
     private static final int REQUEST_EXPORT = 4001;
     private static final int REQUEST_IMPORT = 4002;
@@ -126,13 +130,27 @@ public class MainActivity extends Activity {
         TextView title = text("E听说自动答题", 26, 0xFFF8FAFC, 0);
         title.setTypeface(null, Typeface.BOLD);
         root.addView(title);
-        root.addView(text("原生 Android 版 v3.2.0 · 三种控制模式（全新包名）", 13, 0xFF94A3B8, 0), lp(-2, 4));
+        root.addView(text("原生 Android 版 v3.2.2 · 三种控制模式（全新包名）", 13, 0xFF94A3B8, 0), lp(-2, 4));
 
         statusView = text("", 14, 0xFFE2E8F0, 0);
         statusView.setBackground(rounded(0xFF1E293B, 12));
         statusView.setPadding(dp(14), dp(12), dp(14), dp(12));
         statusView.setLineSpacing(dp(2), 1f);
         root.addView(statusView, lp(-2, 16));
+
+        TextView btnStar = button("⭐ 觉得好用？给个 Star 支持更新", 0xFFF59E0B);
+        btnStar.setTextColor(0xFF111827);
+        btnStar.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(
+                            "https://github.com/janetohearnmlw110-creator/etingshuo-word-pk-assist")));
+                } catch (Throwable e) {
+                    toast("打开 GitHub 失败");
+                }
+            }
+        });
+        root.addView(btnStar, lp(-2, 12));
 
         // ---------------- 模式选择 ----------------
         TextView modeTitle = text("控制模式（三选一）", 16, 0xFFF8FAFC, 0);
@@ -558,28 +576,43 @@ public class MainActivity extends Activity {
         String modeState = m == AssistService.MODE_ACCESSIBILITY ? (access ? "可用 ✓" : "未开启 ✗")
                 : m == AssistService.MODE_SHIZUKU ? (shReady ? "可用 ✓" : "不可用 ✗")
                 : (wReady ? "已连接 ✓" : "未连接 ✗");
-        statusView.setText("当前模式：" + modeName + "（" + modeState + "）"
+        String statusText = "当前模式：" + modeName + "（" + modeState + "）"
                 + "\n悬浮窗权限：" + (overlay ? "已开启 ✓" : "未开启 ✗")
                 + "\n系统无障碍：" + (access ? "已开启 ✓" : "未开启 ✗")
                 + "\n前台服务：" + (service ? "已启动 ✓" : "未启动 ✗")
                 + (running ? " · 自动答题运行中" : "")
                 + "\nShizuku：" + (shReady ? "已授权 ✓" : (ShizukuBridge.isBinderAlive() ? "未授权 ✗" : "未运行 ✗"))
-                + "\n无线调试：" + (wReady ? "已连接 ✓ " + WirelessDebug.endpoint() : "未连接 ✗"));
-        statusView.setTextColor(modeState.contains("✓") ? 0xFF86EFAC : 0xFFFDE68A);
+                + "\n无线调试：" + (wReady ? "已连接 ✓ " + WirelessDebug.endpoint() : "未连接 ✗");
+        if (!statusText.equals(lastStatusText)) {
+            lastStatusText = statusText;
+            statusView.setText(statusText);
+            statusView.setTextColor(modeState.contains("✓") ? 0xFF86EFAC : 0xFFFDE68A);
+        }
 
-        accessStatus.setText("无障碍服务：" + (access ? "已开启 ✓" : "未开启 ✗")
+        String accessText = "无障碍服务：" + (access ? "已开启 ✓" : "未开启 ✗")
                 + (com.ets100.secondary.assist.accessibility.AccessibilityBridge.getInstance() != null ? "，已连接" : "，未连接")
-                + "\n当前模式只使用系统无障碍读屏，不需要 Shizuku 或无线调试。");
-        accessStatus.setTextColor(access ? 0xFF86EFAC : 0xFFFDE68A);
+                + "\n当前模式只使用系统无障碍读屏，不需要 Shizuku 或无线调试。";
+        if (!accessText.equals(lastAccessText)) {
+            lastAccessText = accessText;
+            accessStatus.setText(accessText);
+            accessStatus.setTextColor(access ? 0xFF86EFAC : 0xFFFDE68A);
+        }
 
-        shizukuStatus.setText("Shizuku 状态：" + ShizukuBridge.statusText());
-        shizukuStatus.setTextColor(shReady ? 0xFF86EFAC : 0xFFFDE68A);
+        String shizukuText = "Shizuku 状态：" + ShizukuBridge.statusText();
+        if (!shizukuText.equals(lastShizukuText)) {
+            lastShizukuText = shizukuText;
+            shizukuStatus.setText(shizukuText);
+            shizukuStatus.setTextColor(shReady ? 0xFF86EFAC : 0xFFFDE68A);
+        }
 
         String wText = "无线调试状态：" + (wReady ? "已连接 " + WirelessDebug.endpoint() : "未连接");
         if (!wReady && WirelessDebug.lastError() != null && !WirelessDebug.lastError().isEmpty()) {
             wText += "\n最近错误：" + WirelessDebug.lastError();
         }
-        wirelessStatus.setText(wText);
-        wirelessStatus.setTextColor(wReady ? 0xFF86EFAC : 0xFFFDE68A);
+        if (!wText.equals(lastWirelessText)) {
+            lastWirelessText = wText;
+            wirelessStatus.setText(wText);
+            wirelessStatus.setTextColor(wReady ? 0xFF86EFAC : 0xFFFDE68A);
+        }
     }
 }
