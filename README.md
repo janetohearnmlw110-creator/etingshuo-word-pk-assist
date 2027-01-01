@@ -4,6 +4,7 @@
 
 [![最新版本](https://img.shields.io/github/v/release/janetohearnmlw110-creator/etingshuo-word-pk-assist?label=release&color=2ea44f)](https://github.com/janetohearnmlw110-creator/etingshuo-word-pk-assist/releases/latest)
 [![APK 下载](https://img.shields.io/github/downloads/janetohearnmlw110-creator/etingshuo-word-pk-assist/total?label=APK%20downloads&color=0969da)](https://github.com/janetohearnmlw110-creator/etingshuo-word-pk-assist/releases)
+[![在线下载页](https://img.shields.io/badge/%E5%9C%A8%E7%BA%BF%E4%B8%8B%E8%BD%BD%E9%A1%B5-%E8%AE%BF%E9%97%AE-0f766e)](https://janetohearnmlw110-creator.github.io/etingshuo-word-pk-assist/)
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3ddc84?logo=android&logoColor=white)
 [![License](https://img.shields.io/badge/License-MITNC--1.0-blue)](LICENSE)
 
