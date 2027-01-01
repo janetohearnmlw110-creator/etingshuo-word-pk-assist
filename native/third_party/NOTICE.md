@@ -10,6 +10,7 @@
 | Conscrypt | 2.10.0 | https://github.com/google/conscrypt | Apache-2.0 | 无线调试配对的 TLS 1.3 keying material 导出（含 arm64-v8a / armeabi-v7a 原生库） |
 | androidx.annotation | 1.3.0 | https://developer.android.com/jetpack/androidx | Apache-2.0 | 编译期注解依赖 |
 | android-wireless-debug（适配） | main 分支（2026-08） | https://github.com/xswl369/android-wireless-debug | Apache-2.0 | ADB 协议客户端、SPAKE2 配对与配对客户端实现 |
+| Rust 标准库 | 1.101.0 stable | https://www.rust-lang.org | MIT OR Apache-2.0 | UI dump 解析核心（静态链接进 `libwordpk_core.so`，未使用第三方 crate） |
 
 ## 修改说明
 

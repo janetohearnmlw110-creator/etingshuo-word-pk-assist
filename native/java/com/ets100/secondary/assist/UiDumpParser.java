@@ -25,6 +25,13 @@ public final class UiDumpParser {
     private UiDumpParser() {}
 
     public static AssistService.ScreenInfo parse(String xml) {
+        if (xml == null || xml.trim().isEmpty()) return new AssistService.ScreenInfo();
+        AssistService.ScreenInfo nativeScreen = NativeUiParser.parse(xml);
+        if (nativeScreen != null) return nativeScreen;
+        return parseJava(xml);
+    }
+
+    private static AssistService.ScreenInfo parseJava(String xml) {
         AssistService.ScreenInfo screen = new AssistService.ScreenInfo();
         if (xml == null || xml.trim().isEmpty()) return screen;
         List<AssistService.ScreenNode> nodes = new ArrayList<>();
