@@ -1,35 +1,52 @@
 package com.ets100.secondary.assist;
 
 import android.accessibilityservice.AccessibilityServiceInfo;
+import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.view.accessibility.AccessibilityManager;
+import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.stardust.autojs.core.accessibility.AccessibilityService;
+import com.ets100.secondary.assist.wireless.WirelessDebug;
 
 import java.util.List;
 
 /**
- * 原生版入口：权限引导、状态展示、显示悬浮窗。
+ * 原生版入口：三种控制模式（系统无障碍 / Shizuku / 自建无线调试）的选择、授权与状态页。
  */
 public class MainActivity extends Activity {
     private TextView statusView;
+    private TextView accessStatus, shizukuStatus, wirelessStatus;
+    private LinearLayout accessPanel, shizukuPanel, wirelessPanel;
+    private RadioButton rbAccess, rbShizuku, rbWireless;
+    private EditText etPairPort, etPairCode, etConnectPort, etHost;
     private final Handler ui = new Handler(Looper.getMainLooper());
+    private boolean settingMode = false;
+
+    private static final String PREFS = "assist";
+    private static final String KEY_CONNECT_PORT = "wireless_connect_port";
+    private static final String KEY_HOST = "wireless_host";
+
     private final Runnable refresh = new Runnable() {
         @Override public void run() {
             updateStatus();
@@ -57,114 +74,347 @@ public class MainActivity extends Activity {
     }
 
     private TextView button(String label, int bgColor) {
-        TextView b = text(label, 16, Color.WHITE, Gravity.CENTER);
-        b.setBackground(rounded(bgColor, 12));
-        b.setPadding(dp(16), dp(14), dp(16), dp(14));
+        TextView b = text(label, 15, Color.WHITE, Gravity.CENTER);
+        b.setBackground(rounded(bgColor, 10));
+        b.setPadding(dp(12), dp(11), dp(12), dp(11));
         b.setClickable(true);
         b.setFocusable(true);
         return b;
     }
 
+    private EditText edit(String hint, int inputType) {
+        EditText e = new EditText(this);
+        e.setHint(hint);
+        e.setHintTextColor(0xFF94A3B8);
+        e.setTextColor(0xFFF8FAFC);
+        e.setTextSize(14);
+        e.setInputType(inputType);
+        e.setSingleLine(true);
+        e.setBackground(rounded(0xFF1E293B, 8));
+        e.setPadding(dp(10), dp(9), dp(10), dp(9));
+        return e;
+    }
+
+    private LinearLayout.LayoutParams lp(int h, int top) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, h);
+        p.topMargin = dp(top);
+        return p;
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        ShizukuBridge.init(this);
+        WirelessDebug.init(this);
+
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(0xFF0F172A);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(22), dp(28), dp(22), dp(24));
+        root.setPadding(dp(20), dp(26), dp(20), dp(26));
         scroll.addView(root);
 
         TextView title = text("E听说自动答题", 26, 0xFFF8FAFC, 0);
         title.setTypeface(null, Typeface.BOLD);
         root.addView(title);
+        root.addView(text("原生 Android 版 v3.1.0 · 三种控制模式", 13, 0xFF94A3B8, 0), lp(-2, 4));
 
-        TextView sub = text("原生 Android 版 v3.0.0 · 不再依赖 AutoX.js", 13, 0xFF94A3B8, 0);
-        LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        subLp.topMargin = dp(4); subLp.bottomMargin = dp(18);
-        root.addView(sub, subLp);
-
-        statusView = text("", 15, 0xFFE2E8F0, 0);
+        statusView = text("", 14, 0xFFE2E8F0, 0);
         statusView.setBackground(rounded(0xFF1E293B, 12));
         statusView.setPadding(dp(14), dp(12), dp(14), dp(12));
-        root.addView(statusView, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        statusView.setLineSpacing(dp(2), 1f);
+        root.addView(statusView, lp(-2, 16));
 
-        TextView steps = text(
-                "使用步骤\n" +
-                "1. 点「开启悬浮窗权限」，允许显示在其他应用上层。\n" +
-                "2. 点「开启无障碍服务」，在系统列表中找到「E听说自动答题」并打开。\n" +
-                "3. 点「显示悬浮窗」，回到 E听说中学 → 单词PK → 看到「开始PK」。\n" +
-                "4. 点悬浮窗「开始」，脚本会自动开始 PK、答题、结算并连续开局。\n\n" +
-                "提示：原生版沿用旧版的无障碍服务组件名和签名，覆盖安装后系统可能保留已开启状态；若显示未开启，按第 2 步重新打开即可。已自动收录的词库会保留。",
-                13, 0xFFCBD5E1, 0);
-        steps.setLineSpacing(dp(3), 1f);
-        LinearLayout.LayoutParams stepsLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        stepsLp.topMargin = dp(18); stepsLp.bottomMargin = dp(18);
-        root.addView(steps, stepsLp);
+        // ---------------- 模式选择 ----------------
+        TextView modeTitle = text("控制模式（三选一）", 16, 0xFFF8FAFC, 0);
+        modeTitle.setTypeface(null, Typeface.BOLD);
+        root.addView(modeTitle, lp(-2, 18));
 
-        TextView btnOverlay = button("① 开启悬浮窗权限", 0xFF2563EB);
-        btnOverlay.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                try {
-                    startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
-                } catch (Throwable e) {
-                    startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION));
-                }
-            }
-        });
-        root.addView(btnOverlay, buttonLp());
+        RadioGroup group = new RadioGroup(this);
+        group.setOrientation(RadioGroup.VERTICAL);
+        rbAccess = radio("① 系统无障碍（无需额外安装）");
+        rbShizuku = radio("② Shizuku（需要安装并启动 Shizuku）");
+        rbWireless = radio("③ 自建无线调试（Android 11+，无需 Shizuku）");
+        group.addView(rbAccess);
+        group.addView(rbShizuku);
+        group.addView(rbWireless);
+        root.addView(group, lp(-2, 6));
 
-        TextView btnAccess = button("② 开启无障碍服务", 0xFF7C3AED);
+        // ---------------- 无障碍面板 ----------------
+        accessPanel = new LinearLayout(this);
+        accessPanel.setOrientation(LinearLayout.VERTICAL);
+        accessPanel.setPadding(dp(14), dp(12), dp(14), dp(12));
+        accessPanel.setBackground(rounded(0xFF1E293B, 12));
+        accessStatus = text("", 13, 0xFFE2E8F0, 0);
+        accessStatus.setLineSpacing(dp(2), 1f);
+        accessPanel.addView(accessStatus);
+        TextView btnAccess = button("开启系统无障碍服务", 0xFF7C3AED);
         btnAccess.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Toast.makeText(MainActivity.this, "请在列表中找到「E听说自动答题」并开启", Toast.LENGTH_LONG).show();
-                startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+                try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
+                catch (Throwable e) { toast("无法打开无障碍设置"); }
             }
         });
-        root.addView(btnAccess, buttonLp());
+        accessPanel.addView(btnAccess, lp(-2, 10));
+        accessPanel.addView(text("说明：无障碍模式使用系统读屏节点，速度最快；升级后若系统仍显示已开启但无法使用，请关闭再重新开启一次。", 12, 0xFF94A3B8, 0), lp(-2, 8));
+        root.addView(accessPanel, lp(-2, 10));
 
-        TextView btnShow = button("③ 显示悬浮窗", 0xFF16A34A);
-        btnShow.setOnClickListener(new View.OnClickListener() {
+        // ---------------- Shizuku 面板 ----------------
+        shizukuPanel = new LinearLayout(this);
+        shizukuPanel.setOrientation(LinearLayout.VERTICAL);
+        shizukuPanel.setPadding(dp(14), dp(12), dp(14), dp(12));
+        shizukuPanel.setBackground(rounded(0xFF1E293B, 12));
+        shizukuStatus = text("", 13, 0xFFE2E8F0, 0);
+        shizukuStatus.setLineSpacing(dp(2), 1f);
+        shizukuPanel.addView(shizukuStatus);
+
+        LinearLayout shButtons = new LinearLayout(this);
+        shButtons.setOrientation(LinearLayout.HORIZONTAL);
+        TextView btnOpenShizuku = button("打开 Shizuku", 0xFF334155);
+        btnOpenShizuku.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                if (!Settings.canDrawOverlays(MainActivity.this)) {
-                    Toast.makeText(MainActivity.this, "请先开启悬浮窗权限", Toast.LENGTH_SHORT).show();
-                    startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
-                    return;
-                }
-                if (AccessibilityService.showPanelFromActivity()) {
-                    Toast.makeText(MainActivity.this, "悬浮窗已显示，请切到 E听说中学开始", Toast.LENGTH_SHORT).show();
-                } else {
-                    Toast.makeText(MainActivity.this, "无障碍服务尚未连接，请先完成第 2 步", Toast.LENGTH_LONG).show();
-                }
+                Intent i = getPackageManager().getLaunchIntentForPackage("moe.shizuku.privileged.api");
+                if (i == null) toast("未安装 Shizuku，请先安装并启动它");
+                else startActivity(i);
             }
         });
-        root.addView(btnShow, buttonLp());
+        TextView btnRequestShizuku = button("请求授权", 0xFF2563EB);
+        btnRequestShizuku.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                ShizukuBridge.requestPermission();
+                toast(ShizukuBridge.lastStatus());
+                updateStatus();
+            }
+        });
+        LinearLayout.LayoutParams shLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+        shLp.rightMargin = dp(8);
+        shButtons.addView(btnOpenShizuku, shLp);
+        shButtons.addView(btnRequestShizuku, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        shizukuPanel.addView(shButtons, lp(-2, 10));
+        shizukuPanel.addView(text("步骤：安装并启动 Shizuku（可用无线调试启动）→ 回到本应用点「请求授权」→ 在弹窗中允许。Shizuku 服务重启后需重新授权/启动。", 12, 0xFF94A3B8, 0), lp(-2, 8));
+        root.addView(shizukuPanel, lp(-2, 10));
+
+        // ---------------- 无线调试面板 ----------------
+        wirelessPanel = new LinearLayout(this);
+        wirelessPanel.setOrientation(LinearLayout.VERTICAL);
+        wirelessPanel.setPadding(dp(14), dp(12), dp(14), dp(12));
+        wirelessPanel.setBackground(rounded(0xFF1E293B, 12));
+        wirelessStatus = text("", 13, 0xFFE2E8F0, 0);
+        wirelessStatus.setLineSpacing(dp(2), 1f);
+        wirelessPanel.addView(wirelessStatus);
+
+        etPairPort = edit("配对端口（留空自动发现）", InputType.TYPE_CLASS_NUMBER);
+        etPairCode = edit("6 位配对码", InputType.TYPE_CLASS_NUMBER);
+        etConnectPort = edit("连接端口（无线调试主页显示的端口）", InputType.TYPE_CLASS_NUMBER);
+        etHost = edit("连接地址（默认 127.0.0.1）", InputType.TYPE_CLASS_TEXT);
+        wirelessPanel.addView(etPairPort, lp(-2, 10));
+        wirelessPanel.addView(etPairCode, lp(-2, 8));
+        wirelessPanel.addView(etConnectPort, lp(-2, 8));
+        wirelessPanel.addView(etHost, lp(-2, 8));
+
+        LinearLayout wButtons = new LinearLayout(this);
+        wButtons.setOrientation(LinearLayout.HORIZONTAL);
+        TextView btnPair = button("配对", 0xFFD97706);
+        TextView btnConnect = button("连接", 0xFF16A34A);
+        TextView btnDisconnect = button("断开", 0xFF334155);
+        btnPair.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { doPair(); }
+        });
+        btnConnect.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { doConnect(); }
+        });
+        btnDisconnect.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                WirelessDebug.disconnect();
+                toast("无线调试已断开");
+                updateStatus();
+            }
+        });
+        LinearLayout.LayoutParams wLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+        wLp.rightMargin = dp(6);
+        wButtons.addView(btnPair, wLp);
+        LinearLayout.LayoutParams wLp2 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+        wLp2.rightMargin = dp(6);
+        wButtons.addView(btnConnect, wLp2);
+        wButtons.addView(btnDisconnect, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        wirelessPanel.addView(wButtons, lp(-2, 10));
+        wirelessPanel.addView(text(
+                "步骤：开发者选项 → 无线调试（打开）→ 点「使用配对码配对设备」，把弹窗里的 6 位配对码填到上方（配对端口留空会自动发现，失败时可手动填弹窗里的端口）→ 点「配对」。\n" +
+                "配对成功后关闭弹窗，把无线调试主页显示的端口填到「连接端口」→ 点「连接」。\n" +
+                "同一局域网内首次配对即可；关闭/重启无线调试后端口会变化，需要重新填连接端口（配对身份会保留，通常无需再次配对）。",
+                12, 0xFF94A3B8, 0), lp(-2, 8));
+        root.addView(wirelessPanel, lp(-2, 10));
+
+        // ---------------- 通用按钮 ----------------
+        TextView btnShow = button("显示悬浮窗并启动服务", 0xFF16A34A);
+        btnShow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { showOverlay(); }
+        });
+        root.addView(btnShow, lp(-2, 16));
 
         TextView btnOpen = button("打开 E听说中学", 0xFF334155);
         btnOpen.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Intent launch = getPackageManager().getLaunchIntentForPackage("com.ets100.secondary");
-                if (launch == null) {
-                    Toast.makeText(MainActivity.this, "未安装 E听说中学", Toast.LENGTH_SHORT).show();
-                } else {
-                    startActivity(launch);
-                }
+                if (launch == null) toast("未安装 E听说中学");
+                else startActivity(launch);
             }
         });
-        root.addView(btnOpen, buttonLp());
+        root.addView(btnOpen, lp(-2, 10));
 
-        TextView footer = text("MIT + NO CLAUDE License (MITNC-1.0) · 仅供自己有权使用的练习场景", 11, 0xFF64748B, Gravity.CENTER);
-        LinearLayout.LayoutParams footerLp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        footerLp.topMargin = dp(16);
-        root.addView(footer, footerLp);
+        root.addView(text("MIT + NO CLAUDE License (MITNC-1.0) · 仅供自己有权使用的练习场景", 11, 0xFF64748B, Gravity.CENTER), lp(-2, 16));
 
         setContentView(scroll);
+
+        int savedMode = AssistService.savedMode(this);
+        settingMode = true;
+        if (savedMode == AssistService.MODE_SHIZUKU) rbShizuku.setChecked(true);
+        else if (savedMode == AssistService.MODE_WIRELESS) rbWireless.setChecked(true);
+        else rbAccess.setChecked(true);
+        settingMode = false;
+
+        group.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(RadioGroup g, int checkedId) {
+                if (settingMode) return;
+                int m = checkedId == rbShizuku.getId() ? AssistService.MODE_SHIZUKU
+                        : checkedId == rbWireless.getId() ? AssistService.MODE_WIRELESS
+                        : AssistService.MODE_ACCESSIBILITY;
+                AssistService.setMode(MainActivity.this, m);
+                updateModePanels();
+                updateStatus();
+            }
+        });
+
+        String savedPort = getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_CONNECT_PORT, "");
+        etConnectPort.setText(savedPort);
+        etHost.setText(getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_HOST, "127.0.0.1"));
+        updateModePanels();
+        updateStatus();
     }
 
-    private LinearLayout.LayoutParams buttonLp() {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = dp(10);
-        return lp;
+    private RadioButton radio(String label) {
+        RadioButton rb = new RadioButton(this);
+        rb.setText(label);
+        rb.setTextSize(15);
+        rb.setTextColor(0xFFE2E8F0);
+        rb.setPadding(0, dp(6), 0, dp(6));
+        return rb;
+    }
+
+    private int selectedMode() {
+        if (rbShizuku != null && rbShizuku.isChecked()) return AssistService.MODE_SHIZUKU;
+        if (rbWireless != null && rbWireless.isChecked()) return AssistService.MODE_WIRELESS;
+        return AssistService.MODE_ACCESSIBILITY;
+    }
+
+    private void updateModePanels() {
+        int m = selectedMode();
+        accessPanel.setVisibility(m == AssistService.MODE_ACCESSIBILITY ? View.VISIBLE : View.GONE);
+        shizukuPanel.setVisibility(m == AssistService.MODE_SHIZUKU ? View.VISIBLE : View.GONE);
+        wirelessPanel.setVisibility(m == AssistService.MODE_WIRELESS ? View.VISIBLE : View.GONE);
+    }
+
+    private void doPair() {
+        final String code = etPairCode.getText().toString().trim();
+        if (code.length() != 6) { toast("请输入 6 位配对码"); return; }
+        final int typedPort = parseInt(etPairPort.getText().toString());
+        final String pairHost = etHost.getText().toString().trim();
+        if (typedPort <= 0 && Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.NEARBY_WIFI_DEVICES) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.NEARBY_WIFI_DEVICES}, 3001);
+            toast("请允许「附近设备」权限以自动发现配对端口，或手动填写配对端口");
+            return;
+        }
+        wirelessStatus.setText("正在配对…");
+        new Thread(new Runnable() {
+            @Override public void run() {
+                int port = typedPort > 0 ? typedPort : WirelessDebug.discoverPairPort(MainActivity.this);
+                if (port <= 0) {
+                    ui.post(new Runnable() { @Override public void run() {
+                        wirelessStatus.setText("未发现配对端口：请打开「使用配对码配对设备」弹窗，并手动填写弹窗里的端口后重试。");
+                    } });
+                    return;
+                }
+                final WirelessDebug.PairResult r = WirelessDebug.pair(MainActivity.this,
+                        pairHost.isEmpty() ? "127.0.0.1" : pairHost, port, code);
+                ui.post(new Runnable() { @Override public void run() {
+                    toast(r.message);
+                    wirelessStatus.setText(r.ok ? "配对成功（端口 " + port + "）。请关闭弹窗，填写无线调试主页端口后点「连接」。" : "配对失败：" + r.message);
+                } });
+            }
+        }, "ets-pair").start();
+    }
+
+    private void doConnect() {
+        final String host = etHost.getText().toString().trim();
+        final int typedPort = parseInt(etConnectPort.getText().toString());
+        if (typedPort <= 0 && Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.NEARBY_WIFI_DEVICES) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.NEARBY_WIFI_DEVICES}, 3002);
+            toast("请允许「附近设备」权限以自动发现连接端口，或手动填写连接端口");
+            return;
+        }
+        wirelessStatus.setText("正在连接…");
+        new Thread(new Runnable() {
+            @Override public void run() {
+                int port = typedPort > 0 ? typedPort : WirelessDebug.discoverConnectPort(MainActivity.this);
+                if (port <= 0) {
+                    ui.post(new Runnable() { @Override public void run() {
+                        wirelessStatus.setText("未发现无线调试端口：请在无线调试主页查看「IP 地址和端口」，把端口填入「连接端口」后重试。");
+                    } });
+                    return;
+                }
+                final boolean ok = WirelessDebug.connect(MainActivity.this, host, port);
+                if (ok) {
+                    getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                            .putString(KEY_CONNECT_PORT, String.valueOf(port))
+                            .putString(KEY_HOST, host.isEmpty() ? "127.0.0.1" : host).apply();
+                }
+                ui.post(new Runnable() { @Override public void run() {
+                    if (ok) {
+                        etConnectPort.setText(String.valueOf(port));
+                        toast("无线调试已连接");
+                    } else {
+                        toast("连接失败：" + WirelessDebug.lastError());
+                    }
+                    updateStatus();
+                } });
+            }
+        }, "ets-connect").start();
+    }
+
+    private void showOverlay() {
+        if (!Settings.canDrawOverlays(this)) {
+            toast("请先开启悬浮窗权限");
+            try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); }
+            catch (Throwable ignored) {}
+            return;
+        }
+        int m = selectedMode();
+        if (m == AssistService.MODE_ACCESSIBILITY && !isAccessibilityEnabled()) {
+            toast("请先开启系统无障碍服务");
+            try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Throwable ignored) {}
+            return;
+        }
+        if (m == AssistService.MODE_SHIZUKU && !ShizukuBridge.isReady()) {
+            toast(ShizukuBridge.statusText());
+            return;
+        }
+        if (m == AssistService.MODE_WIRELESS && !WirelessDebug.isConnected()) {
+            toast("请先配对并连接无线调试");
+            return;
+        }
+        AssistService.start(this);
+        toast("悬浮窗已启动，请切到 E听说中学 → 单词PK 后点「开始」");
+    }
+
+    private static int parseInt(String s) {
+        try { return Integer.parseInt(s.trim()); } catch (Throwable e) { return -1; }
+    }
+
+    private void toast(String msg) {
+        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
     }
 
     @Override
@@ -201,13 +451,39 @@ public class MainActivity extends Activity {
     }
 
     private void updateStatus() {
+        int m = selectedMode();
         boolean overlay = Settings.canDrawOverlays(this);
         boolean access = isAccessibilityEnabled();
-        boolean connected = AccessibilityService.getInstance() != null;
-        statusView.setText("悬浮窗权限：" + (overlay ? "已开启 ✓" : "未开启 ✗")
-                + "\n无障碍服务：" + (access ? "已开启 ✓" : "未开启 ✗")
-                + "\n服务连接：" + (connected ? "已连接 ✓" : "未连接 ✗")
-                + (AccessibilityService.isRunningInService() ? "\n当前状态：自动答题运行中" : ""));
-        statusView.setTextColor(overlay && access ? 0xFF86EFAC : 0xFFFDE68A);
+        boolean service = AssistService.getInstance() != null;
+        boolean running = AssistService.isRunningInService();
+        boolean shReady = ShizukuBridge.isReady();
+        boolean wReady = WirelessDebug.isConnected();
+        String modeName = m == AssistService.MODE_SHIZUKU ? "Shizuku" : m == AssistService.MODE_WIRELESS ? "自建无线调试" : "系统无障碍";
+        String modeState = m == AssistService.MODE_ACCESSIBILITY ? (access ? "可用 ✓" : "未开启 ✗")
+                : m == AssistService.MODE_SHIZUKU ? (shReady ? "可用 ✓" : "不可用 ✗")
+                : (wReady ? "已连接 ✓" : "未连接 ✗");
+        statusView.setText("当前模式：" + modeName + "（" + modeState + "）"
+                + "\n悬浮窗权限：" + (overlay ? "已开启 ✓" : "未开启 ✗")
+                + "\n系统无障碍：" + (access ? "已开启 ✓" : "未开启 ✗")
+                + "\n前台服务：" + (service ? "已启动 ✓" : "未启动 ✗")
+                + (running ? " · 自动答题运行中" : "")
+                + "\nShizuku：" + (shReady ? "已授权 ✓" : (ShizukuBridge.isBinderAlive() ? "未授权 ✗" : "未运行 ✗"))
+                + "\n无线调试：" + (wReady ? "已连接 ✓ " + WirelessDebug.endpoint() : "未连接 ✗"));
+        statusView.setTextColor(modeState.contains("✓") ? 0xFF86EFAC : 0xFFFDE68A);
+
+        accessStatus.setText("无障碍服务：" + (access ? "已开启 ✓" : "未开启 ✗")
+                + (com.stardust.autojs.core.accessibility.AccessibilityService.getInstance() != null ? "，已连接" : "，未连接")
+                + "\n当前模式只使用系统无障碍读屏，不需要 Shizuku 或无线调试。");
+        accessStatus.setTextColor(access ? 0xFF86EFAC : 0xFFFDE68A);
+
+        shizukuStatus.setText("Shizuku 状态：" + ShizukuBridge.statusText());
+        shizukuStatus.setTextColor(shReady ? 0xFF86EFAC : 0xFFFDE68A);
+
+        String wText = "无线调试状态：" + (wReady ? "已连接 " + WirelessDebug.endpoint() : "未连接");
+        if (!wReady && WirelessDebug.lastError() != null && !WirelessDebug.lastError().isEmpty()) {
+            wText += "\n最近错误：" + WirelessDebug.lastError();
+        }
+        wirelessStatus.setText(wText);
+        wirelessStatus.setTextColor(wReady ? 0xFF86EFAC : 0xFFFDE68A);
     }
 }

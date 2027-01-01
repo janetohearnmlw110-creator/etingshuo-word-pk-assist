@@ -1,15 +1,31 @@
-# 原生 Android 版（v3.0.0）
+# 原生 Android 版（v3.1.0）
 
-不依赖 AutoX.js 的纯 Java 实现：`AccessibilityService` + `WindowManager` 悬浮窗 + 状态机 + 本地词库/答题引擎。
+不依赖 AutoX.js 的纯 Java 实现，支持三种控制模式：
+
+- **系统无障碍**：`AccessibilityService` 读取节点、节点点击 / `dispatchGesture` 手势。
+- **Shizuku**：通过 Shizuku API 以 shell 身份执行 `uiautomator dump`、`input tap`、`input keyevent`。
+- **自建无线调试**：应用内完成 Android 11+ ADB 无线调试配对，建立 TLS 连接后执行同样的 shell 命令。
+
+三种模式共用 `AssistService` 前台服务里的悬浮窗、对局状态机、答题引擎和词库。
 
 ## 目录
 
-- `AndroidManifest.xml`：包名 `com.ets100.secondary.assist`，`versionCode 14 / versionName 3.0.0`，权限 `INTERNET`、`SYSTEM_ALERT_WINDOW`。
+- `AndroidManifest.xml`：包名 `com.ets100.secondary.assist`，`versionCode 15 / versionName 3.1.0`；声明前台服务、无障碍服务、ShizukuProvider 及所需权限。
 - `res/`：应用名、主题、图标、无障碍服务配置。
-- `java/com/stardust/autojs/core/accessibility/AccessibilityService.java`：沿用旧版服务组件名，负责屏幕读取、状态机、点击、悬浮窗。
+- `java/com/ets100/secondary/assist/AssistService.java`：前台服务；悬浮窗、状态机、三种后端调度、点击/读屏适配。
 - `java/com/ets100/secondary/assist/AnswerEngine.java`：本地词库/词形/模糊/词性/音译/在线词典匹配。
 - `java/com/ets100/secondary/assist/WordBank.java`：词库加载、同义词归并、自动收录、原子写盘。
-- `java/com/ets100/secondary/assist/MainActivity.java`：权限引导与状态页。
+- `java/com/ets100/secondary/assist/MainActivity.java`：三模式选择、授权/配对/连接 UI 与状态页。
+- `java/com/ets100/secondary/assist/ShizukuBridge.java`：Shizuku 权限与命令执行。
+- `java/com/ets100/secondary/assist/UiDumpParser.java`：解析 `uiautomator dump` XML，供 Shizuku / 无线调试模式读屏。
+- `java/com/ets100/secondary/assist/wireless/`：自建无线调试后端：
+  - `WirelessDebug.java`：配对、连接、shell、mDNS 发现；
+  - `AdbIdentity.java`：首次使用生成 RSA 2048 密钥与自签名证书并保存到应用私有目录；
+  - `SelfSignedCert.java`：纯 Java DER 自签名证书生成；
+  - `AdbClient.java`、`Spake2.java`、`AdbPairClient.java`：适配自 android-wireless-debug（Apache-2.0）。
+- `java/com/stardust/autojs/core/accessibility/AccessibilityService.java`：沿用旧版服务组件名的薄桥接层，只提供无障碍读屏/手势能力。
+- `libs/`：内置 Shizuku API/Provider/AIDL/Shared 13.0.0、Conscrypt 2.10.0、androidx.annotation 1.3.0 及 arm64-v8a/armeabi-v7a 的 `libconscrypt_jni.so`。
+- `third_party/`：第三方组件声明与 Apache-2.0 许可证全文。
 - `build_apk.sh`、`tools/add_dex.py`：不依赖 Gradle 的纯 SDK 构建脚本。
 
 ## 构建
@@ -22,11 +38,19 @@ KS_PASS=android KEY_ALIAS=androiddebugkey \
 bash native/build_apk.sh
 ```
 
-默认输出到仓库根目录 `E听说自动答题-v3.0.0.apk`。可用 `BUILD_DIR`、`OUT_APK` 覆盖构建目录和输出路径。
+默认输出到仓库根目录 `E听说自动答题-v3.1.0.apk`。可用 `BUILD_DIR`、`OUT_APK` 覆盖构建目录和输出路径。`native/libs/` 中的 jar 会随 d8 一起转换进 `classes.dex`，`libs/jni/<abi>/*.so` 会打入 APK 的 `lib/<abi>/`；Manifest 已设置 `extractNativeLibs=true`。
+
+## 模式说明与限制
+
+- **系统无障碍**：最直接、最快；需要用户在系统设置中开启本应用的无障碍服务。
+- **Shizuku**：需要安装并启动 Shizuku、在本应用内授权。使用 Shizuku API 13.0.0 的 `newProcess`（13.1.x 已移除该客户端方法，因此固定在 13.0.0）。
+- **自建无线调试**：要求 Android 11+ 且系统无线调试已开启。首次用 6 位配对码配对；之后填写无线调试主页端口连接。端口在关闭/重启无线调试后会变化；配对身份保存在应用私有目录。
+- **读屏速度**：Shizuku / 无线调试使用 `uiautomator dump`，单次 dump 通常比无障碍节点读取慢；状态机已把非无障碍模式的轮询间隔放宽到 250ms。
+- **未真机验证**：本版本完成了编译、打包、签名与静态检查；三种模式的实际授权、配对、读屏与整局答题仍需在真机上验证。
 
 ## 迁移兼容
 
-- 包名、签名与原 AutoX 打包版一致，`versionCode 14` 可直接覆盖 `v2.1.1`（13）。
+- 包名、签名与原 AutoX 打包版一致，`versionCode 15` 可直接覆盖 v3.0.0（14）及更早版本。
 - 无障碍服务组件名保持 `com.stardust.autojs.core.accessibility.AccessibilityService`，系统可能保留已开启状态。
 - 词库仍读写 `files/project/starter_unit_1_words.json`，覆盖安装后保留已收录生词。
 - 原生版没有 AutoX.js 的 Rhino 引擎、脚本文件或运行时依赖。

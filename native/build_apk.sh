@@ -17,12 +17,13 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 if command -v cygpath >/dev/null 2>&1; then ROOT="$(cygpath -m "$ROOT")"; fi
 NATIVE="$ROOT/native"
 BUILD="${BUILD_DIR:-$NATIVE/build}"
-OUT="${OUT_APK:-$ROOT/E听说自动答题-v3.0.0.apk}"
+OUT="${OUT_APK:-$ROOT/E听说自动答题-v3.1.0.apk}"
 KS="${KEYSTORE:-$HOME/.android/debug.keystore}"
 KS_PASS="${KS_PASS:-android}"
 KEY_ALIAS="${KEY_ALIAS:-androiddebugkey}"
 KEY_PASS="${KEY_PASS:-$KS_PASS}"
 PYTHON="${PYTHON:-python}"
+LIBS="$NATIVE/libs"
 
 echo "==> 工程: $ROOT"
 rm -rf "$BUILD"
@@ -48,17 +49,22 @@ echo "==> [2/7] 链接资源 (aapt2 link)"
 
 echo "==> [3/7] 编译 Java (javac)"
 find "$NATIVE/java" "$BUILD/gen" -name "*.java" > "$BUILD/sources.txt"
-"$JAVAC" -encoding UTF-8 -classpath "$PLATFORM" -d "$BUILD/classes" "@$BUILD/sources.txt"
+case "$(uname -s 2>/dev/null || echo unknown)" in
+    MINGW*|MSYS*|CYGWIN*) CP_SEP=';' ;;
+    *) CP_SEP=':' ;;
+esac
+CP="$PLATFORM${CP_SEP}$LIBS/*"
+"$JAVAC" -encoding UTF-8 -classpath "$CP" -d "$BUILD/classes" "@$BUILD/sources.txt"
 
 echo "==> [4/7] 转换 dex (d8)"
 find "$BUILD/classes" -name "*.class" > "$BUILD/classes.txt"
 "$JAVA" -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 \
     --release --min-api $MIN_SDK --lib "$PLATFORM" \
     --output "$BUILD/dex" \
-    $(cat "$BUILD/classes.txt" | tr '\n' ' ')
+    $(cat "$BUILD/classes.txt" | tr '\n' ' ') "$LIBS"/*.jar
 
 echo "==> [5/7] 合并 classes.dex"
-"$PYTHON" "$NATIVE/tools/add_dex.py" "$BUILD/base.apk" "$BUILD/dex/classes.dex" "$BUILD/withdex.apk"
+"$PYTHON" "$NATIVE/tools/add_dex.py" "$BUILD/base.apk" "$BUILD/dex/classes.dex" "$BUILD/withdex.apk" "$LIBS"
 
 echo "==> [6/7] 对齐 (zipalign)"
 "$BT/zipalign.exe" -p -f 4 "$BUILD/withdex.apk" "$BUILD/aligned.apk"
