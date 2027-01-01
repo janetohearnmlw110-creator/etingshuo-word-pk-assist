@@ -1,4 +1,4 @@
-# 原生 Android 版（v3.1.0）
+# 原生 Android 版（v3.1.1）
 
 不依赖 AutoX.js 的纯 Java 实现，支持三种控制模式：
 
@@ -10,7 +10,7 @@
 
 ## 目录
 
-- `AndroidManifest.xml`：包名 `com.ets100.secondary.assist`，`versionCode 15 / versionName 3.1.0`；声明前台服务、无障碍服务、ShizukuProvider 及所需权限。
+- `AndroidManifest.xml`：包名 `com.ets100.secondary.assist`，`versionCode 16 / versionName 3.1.1`；声明前台服务、无障碍服务、ShizukuProvider 及所需权限。
 - `res/`：应用名、主题、图标、无障碍服务配置。
 - `java/com/ets100/secondary/assist/AssistService.java`：前台服务；悬浮窗、状态机、三种后端调度、点击/读屏适配。
 - `java/com/ets100/secondary/assist/AnswerEngine.java`：本地词库/词形/模糊/词性/音译/在线词典匹配。
@@ -38,7 +38,7 @@ KS_PASS=android KEY_ALIAS=androiddebugkey \
 bash native/build_apk.sh
 ```
 
-默认输出到仓库根目录 `E听说自动答题-v3.1.0.apk`。可用 `BUILD_DIR`、`OUT_APK` 覆盖构建目录和输出路径。`native/libs/` 中的 jar 会随 d8 一起转换进 `classes.dex`，`libs/jni/<abi>/*.so` 会打入 APK 的 `lib/<abi>/`；Manifest 已设置 `extractNativeLibs=true`。
+默认输出到仓库根目录 `E听说自动答题-v3.1.1.apk`。可用 `BUILD_DIR`、`OUT_APK` 覆盖构建目录和输出路径。`native/libs/` 中的 jar 会随 d8 一起转换进 `classes.dex`，`libs/jni/<abi>/*.so` 会打入 APK 的 `lib/<abi>/`；Manifest 已设置 `extractNativeLibs=true`。
 
 ## 模式说明与限制
 
@@ -48,9 +48,14 @@ bash native/build_apk.sh
 - **读屏速度**：Shizuku / 无线调试使用 `uiautomator dump`，单次 dump 通常比无障碍节点读取慢；状态机已把非无障碍模式的轮询间隔放宽到 250ms。
 - **未真机验证**：本版本完成了编译、打包、签名与静态检查；三种模式的实际授权、配对、读屏与整局答题仍需在真机上验证。
 
+## v3.1.1 小优化
+
+- `WordBank` 同时支持对象格式 `{ "words": [...] }` 和旧版纯数组格式 `[...]`；自动收录写回时统一为对象格式。
+- 首页新增「启用在线词典兜底」复选框，持久化到 `assist` SharedPreferences；关闭后 `AnswerEngine.ONLINE_LOOKUP=false`，只走本地词库与本地规则。
+
 ## 迁移兼容
 
-- 包名、签名与原 AutoX 打包版一致，`versionCode 15` 可直接覆盖 v3.0.0（14）及更早版本。
+- 包名、签名与原 AutoX 打包版一致，`versionCode 16` 可直接覆盖 v3.1.0（15）及更早版本。
 - 无障碍服务组件名保持 `com.stardust.autojs.core.accessibility.AccessibilityService`，系统可能保留已开启状态。
 - 词库仍读写 `files/project/starter_unit_1_words.json`，覆盖安装后保留已收录生词。
 - 原生版没有 AutoX.js 的 Rhino 引擎、脚本文件或运行时依赖。

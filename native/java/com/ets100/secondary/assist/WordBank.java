@@ -323,12 +323,20 @@ public final class WordBank {
     private void loadAssetWords() {
         try {
             String raw = readAsset(context, ASSET_NAME);
-            JSONObject data = new JSONObject(raw);
-            int n = addJsonEntries(data.optJSONArray("words"));
+            int n = addJsonEntries(wordsFromJson(raw));
             Log.i(TAG, "已加载内置词库 " + n + " 条");
         } catch (Exception e) {
             Log.w(TAG, "内置词库读取失败：" + e);
         }
+    }
+
+    /** 兼容两种词库格式：完整对象 { "words": [...] } 或旧版的纯数组 [...]。 */
+    private static JSONArray wordsFromJson(String raw) throws Exception {
+        String t = raw == null ? "" : raw.trim();
+        if (t.startsWith("[")) return new JSONArray(t);
+        JSONObject data = new JSONObject(t);
+        JSONArray words = data.optJSONArray("words");
+        return words == null ? new JSONArray() : words;
     }
 
     private void copyAssetIfMissing() {
@@ -356,8 +364,7 @@ public final class WordBank {
     private void loadExternalFile() {
         if (!wordFile.exists()) return;
         try {
-            JSONObject data = new JSONObject(readUtf8(wordFile));
-            int n = addJsonEntries(data.optJSONArray("words"));
+            int n = addJsonEntries(wordsFromJson(readUtf8(wordFile)));
             Log.i(TAG, "已加载本地词库 " + n + " 条：" + wordFile.getAbsolutePath());
         } catch (Exception e) {
             Log.w(TAG, "本地词库读取失败（已保留原文件）：" + e);
@@ -489,7 +496,17 @@ public final class WordBank {
                 def.put("words", new JSONArray());
                 return def;
             }
-            JSONObject data = new JSONObject(readUtf8(wordFile));
+            String raw = readUtf8(wordFile).trim();
+            JSONObject data;
+            if (raw.startsWith("[")) {
+                data = new JSONObject();
+                data.put("name", "本地单词库");
+                data.put("version", 1);
+                data.put("description", "E听说单词PK 自动积累词库");
+                data.put("words", new JSONArray(raw));
+            } else {
+                data = new JSONObject(raw);
+            }
             if (!data.has("words") || !(data.opt("words") instanceof JSONArray)) data.put("words", new JSONArray());
             if (!data.has("name")) data.put("name", "本地单词库");
             if (!data.has("description")) data.put("description", "E听说单词PK 自动积累词库");

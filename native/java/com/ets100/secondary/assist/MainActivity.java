@@ -20,6 +20,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.accessibility.AccessibilityManager;
 import android.widget.EditText;
+import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
@@ -40,6 +41,7 @@ public class MainActivity extends Activity {
     private LinearLayout accessPanel, shizukuPanel, wirelessPanel;
     private RadioButton rbAccess, rbShizuku, rbWireless;
     private EditText etPairPort, etPairCode, etConnectPort, etHost;
+    private CheckBox cbOnline;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private boolean settingMode = false;
 
@@ -245,6 +247,21 @@ public class MainActivity extends Activity {
                 "同一局域网内首次配对即可；关闭/重启无线调试后端口会变化，需要重新填连接端口（配对身份会保留，通常无需再次配对）。",
                 12, 0xFF94A3B8, 0), lp(-2, 8));
         root.addView(wirelessPanel, lp(-2, 10));
+
+        // ---------------- 在线词典开关 ----------------
+        cbOnline = new CheckBox(this);
+        cbOnline.setText("启用在线词典兜底（本地词库未命中时联网查询有道）");
+        cbOnline.setTextSize(13);
+        cbOnline.setTextColor(0xFFCBD5E1);
+        cbOnline.setChecked(getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean("online_lookup", true));
+        cbOnline.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(android.widget.CompoundButton buttonView, boolean isChecked) {
+                getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean("online_lookup", isChecked).apply();
+                AnswerEngine.ONLINE_LOOKUP = isChecked;
+                toast(isChecked ? "在线词典兜底已开启" : "在线词典兜底已关闭（仅使用本地词库与本地规则）");
+            }
+        });
+        root.addView(cbOnline, lp(-2, 12));
 
         // ---------------- 通用按钮 ----------------
         TextView btnShow = button("显示悬浮窗并启动服务", 0xFF16A34A);

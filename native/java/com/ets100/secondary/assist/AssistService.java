@@ -56,6 +56,7 @@ public class AssistService extends Service {
     public static final int MODE_WIRELESS = 2;
     private static final String PREFS = "assist";
     private static final String KEY_MODE = "mode";
+    private static final String KEY_ONLINE = "online_lookup";
     private static final int NOTIFICATION_ID = 1001;
     private static volatile AssistService instance;
     private volatile int mode = -1;
@@ -135,12 +136,14 @@ public class AssistService extends Service {
         wordBank = new WordBank(this);
         ShizukuBridge.init(this);
         WirelessDebug.init(this);
+        AnswerEngine.ONLINE_LOOKUP = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_ONLINE, true);
         Log.i(TAG, "自动答题前台服务已创建");
     }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         startAsForeground();
+        AnswerEngine.ONLINE_LOOKUP = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_ONLINE, true);
         mode = -1;
         if (Settings.canDrawOverlays(this)) {
             ui.post(new Runnable() { @Override public void run() { showPanelInternal(); renderPanelForce(); } });
