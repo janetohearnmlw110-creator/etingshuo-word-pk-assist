@@ -1,34 +1,59 @@
-# E听说中学自动答题 · 使用说明
+# E听说自动答题 · E听说中学单词PK助手
 
-面向安卓 App **E听说中学**（包名 `com.ets100.secondary`）「单词PK」模块的自动对局工具。支持悬浮窗控制、自动匹配、自动答题、自动结算并连续开局，以及**未收录生词的自动学习收录**。
+**安卓原生 APK｜系统无障碍 / Shizuku / 自建无线调试｜本地词库自动学习**
 
-当前版本：**v3.2.1 原生版**（APK versionCode 19，包名 `com.etsassist.wordpk`）
+[![最新版本](https://img.shields.io/github/v/release/janetohearnmlw110-creator/etingshuo-word-pk-assist?label=release&color=2ea44f)](https://github.com/janetohearnmlw110-creator/etingshuo-word-pk-assist/releases/latest)
+[![APK 下载](https://img.shields.io/github/downloads/janetohearnmlw110-creator/etingshuo-word-pk-assist/total?label=APK%20downloads&color=0969da)](https://github.com/janetohearnmlw110-creator/etingshuo-word-pk-assist/releases)
+![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3ddc84?logo=android&logoColor=white)
+[![License](https://img.shields.io/badge/License-MITNC--1.0-blue)](LICENSE)
 
-> v3.0.0 起改为原生 Android 应用（Java 业务层 + Rust 解析核心），**不再依赖 AutoX.js 运行时**；三种控制模式：系统无障碍、Shizuku、自建无线调试。
+> ### [⬇ 下载最新 v3.2.1 APK](https://github.com/janetohearnmlw110-creator/etingshuo-word-pk-assist/releases/download/v3.2.1/Etingshuo-Assist-v3.2.1.apk)
 >
-> **v3.2.0 更换了包名与签名**（详见「关于安全软件提示」）：旧包名 `com.ets100.secondary.assist` 从 AutoX 打包时代（v2.0.1）起就被安全引擎记录灰名单信誉，此后每次更新都被直接套用缓存结论（v3.1.1 与 v3.1.2 报毒名一字不差）。新包名让引擎以全新身份重新评估。v3.2.0 与旧版**包名不同，不能覆盖安装**，可与旧版并存；旧版内自动收录的词库无法迁移（应用私有目录），新版继续内置 45 个 Starter Unit 1 词条并重新自动学习。
+> 当前版本 **v3.2.1**（versionCode 19）｜包名 `com.etsassist.wordpk`｜约 2.7 MB
 >
-> **v3.2.1** 沿用 `com.etsassist.wordpk` 包名与 v3.2.0 签名，可直接覆盖升级；将 UI dump 解析热路径改写为零第三方依赖的 Rust 原生库，并保留 Java 回退。
+> 已装 v3.2.0 可直接覆盖升级；旧包名版本需全新安装。
+>
+> SHA-256：`32eb0fe21ece61e7ea4ef61447908420fe0893efca4e30c70affe3b8499d7245`
 
-## 文件说明
+面向安卓 App **E听说中学**（包名 `com.ets100.secondary`）「单词PK」模块的自动对局工具。打开单词PK页面后，悬浮窗点「开始」即可自动匹配、答题、结算并连续开局；未收录生词在明确答对后自动学习收录。
+
+**核心特性**
+
+- **三种控制模式**：系统无障碍（最快、免额外安装）/ Shizuku / 自建无线调试（Android 11+，无需电脑或 Shizuku）。
+- **本地优先答题引擎**：本地词库精确/词形/模糊匹配 + 词性/释义打分 + 专名音译 + 词性推测；歧义跳过不盲点，可选有道在线词典兜底。
+- **原生实现**：v3.0.0 起脱离 AutoX.js；Java 业务层 + 零第三方 crate 的 Rust UI dump 解析核心（`libwordpk_core.so`），异常自动回退 Java 解析。
+- **词库自动学习与备份**：仅明确答对反馈才收录；支持导出/导入 JSON 词库，原子写盘 + `.bak` 回滚。
+
+> **v3.2.0 更换了包名与签名**（详见[关于安全软件提示](#关于安全软件提示)）：旧包名 `com.ets100.secondary.assist` 从 AutoX 打包时代（v2.0.1）起被安全引擎记录灰名单信誉，此后每次更新直接套用缓存结论。新包名 `com.etsassist.wordpk` + 新签名让引擎按全新身份评估；v3.2.1 沿用该包名与签名，可直接覆盖升级。
+
+## 下载与文件说明
 
 | 文件 | 说明 |
 | --- | --- |
-| `E听说自动答题-v3.2.1.apk` | 推荐安装的最新版原生 APK（`com.etsassist.wordpk`，Rust 解析热路径，三种控制模式） |
+| `E听说自动答题-v3.2.1.apk` | 最新版原生 APK（`com.etsassist.wordpk`，Rust 解析热路径，三种控制模式） |
+| [`Releases`](https://github.com/janetohearnmlw110-creator/etingshuo-word-pk-assist/releases) | 推荐下载入口，附件统一命名 `Etingshuo-Assist-vX.Y.Z.apk`，含更新说明与校验值 |
+| `native/` | 原生 Android 工程源码（Java + Rust，含纯 SDK 构建脚本） |
+| `starter_unit_1_words.json` | 本地词库：Starter Unit 1 示例 45 词，运行时自动追加生词 |
+| `tests/answer_engine_test.js` | 旧版 JS 引擎离线回归测试（Node.js，20 项） |
+| `README.md` | 本使用说明 |
+| `LICENSE` | MIT + NO CLAUDE License（MITNC-1.0）许可证全文 |
+
+<details>
+<summary>历史版本 APK 与旧版 AutoX.js 文件（回退/对照用）</summary>
+
+| 文件 | 说明 |
+| --- | --- |
 | `E听说自动答题-v3.2.0.apk` | 上一版原生 APK（新包名与签名首版，保留用于对照或回退） |
 | `E听说自动答题-v3.1.2.apk` | 旧包名的上一版原生 APK（含系统无障碍模式），保留用于对照或回退 |
 | `E听说自动答题-v3.1.1.apk` | 上一版原生 APK，保留用于对照或回退 |
 | `E听说自动答题-v3.1.0.apk` | 上一版原生 APK（三模式初始版），保留用于对照或回退 |
 | `E听说自动答题-v3.0.0.apk` | 上一版原生 APK（仅系统无障碍模式），保留用于对照或回退 |
-| `native/` | 原生 Android 工程源码（Java：三种控制后端、悬浮窗、答题引擎、词库） |
 | `E听说自动答题-v2.1.1.apk` | 旧版 AutoX.js 打包 APK，保留用于对照或回退 |
 | `E听说自动答题-v2.1.0.apk` | 更早的 AutoX.js 打包 APK |
 | `E听说自动答题-v2.0.1.apk` | 最初的 AutoX.js 打包 APK |
 | `etingshuo_word_pk_auto.js` | 旧版 AutoX.js 脚本源码（约 3118 行，无第三方依赖） |
-| `starter_unit_1_words.json` | 本地词库：Starter Unit 1 示例 45 词，运行时会自动追加生词 |
-| `tests/answer_engine_test.js` | 旧版 JS 引擎离线回归测试（Node.js，20 项） |
-| `README.md` | 本使用说明 |
-| `LICENSE` | MIT + NO CLAUDE License（MITNC-1.0）许可证全文 |
+
+</details>
 
 ## 快速开始（v3.2.1 原生版，推荐）
 
@@ -251,7 +276,19 @@ v3.2.0 的对策：
 
 旧版 AutoX.js 打包 APK 会把内置的 `starter_unit_1_words.json` 复制到应用私有目录，并优先读写该文件。
 
-## 常见问题
+## 常见问题 FAQ：安装、模式与风险提示
+
+**E听说中学单词PK怎么自动答题？**
+安装 APK 并选择一种控制模式（系统无障碍 / Shizuku / 自建无线调试），打开 E听说中学进入「单词PK」，让页面出现「开始PK」，再点悬浮窗「开始」。完整步骤见[快速开始](#快速开始v321-原生版推荐)。
+
+**E听说自动答题 APK 在哪里下载？**
+推荐从 [Releases](https://github.com/janetohearnmlw110-creator/etingshuo-word-pk-assist/releases/latest) 下载最新附件 `Etingshuo-Assist-vX.Y.Z.apk`；也可直接下载[仓库内 v3.2.1 APK](https://github.com/janetohearnmlw110-creator/etingshuo-word-pk-assist/raw/main/E%E5%90%AC%E8%AF%B4%E8%87%AA%E5%8A%A8%E7%AD%94%E9%A2%98-v3.2.1.apk)。
+
+**E听说自动答题支持哪些安卓版本？安装会覆盖旧版吗？**
+支持 Android 8.0 及以上（minSdk 26 / targetSdk 34）。v3.2.1 沿用 `com.etsassist.wordpk` 包名与 v3.2.0 签名，可直接覆盖 v3.2.0；与旧包名 `com.ets100.secondary.assist` 的 v3.1.x 及更早版本互不覆盖。
+
+**安装提示「发现风险 / 包含病毒 a.gray.devicemaster.a」怎么办？**
+这是旧包名+旧签名时代的历史灰名单信誉缓存；v3.2.0 起已更换包名与签名，v3.2.1 继续保持。若仍出现提示，说明引擎对「无障碍+悬浮窗+自动点击」组合有启发式判定，详见[关于安全软件提示](#关于安全软件提示)。
 
 **悬浮窗没有出现？**
 确认已授予「显示在其他应用上层 / 悬浮窗」权限，然后回到应用点「显示悬浮窗并启动服务」。若系统清理了后台，重新点一次即可。

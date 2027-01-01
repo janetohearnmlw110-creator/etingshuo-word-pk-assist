@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>E听说自动答题 - E听说中学单词PK助手 APK下载（v3.2.1）</title>
+  <meta name="description" content="E听说自动答题 v3.2.1 安卓原生 APK 下载。面向 E听说中学单词PK的自动对局助手，支持系统无障碍、Shizuku、自建无线调试三种模式，本地词库自动学习，支持 Android 8.0+。">
+  <meta name="keywords" content="E听说自动答题,E听说中学,单词PK,自动答题助手,E听说APK,单词PK助手,Shizuku,无线调试,安卓APK下载">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://janetohearnmlw110-creator.github.io/etingshuo-word-pk-assist/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="E听说自动答题 v3.2.1 - E听说中学单词PK助手">
+  <meta property="og:description" content="安卓原生 APK，三种控制模式，本地词库自动学习。支持 Android 8.0+，已装 v3.2.0 可直接覆盖升级。">
+  <meta property="og:url" content="https://janetohearnmlw110-creator.github.io/etingshuo-word-pk-assist/">
+  <meta name="twitter:card" content="summary">
+  <meta name="theme-color" content="#0f766e">
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --card: #ffffff;
+      --text: #1f2328;
+      --muted: #59636e;
+      --line: #d1d9e0;
+      --brand: #0f766e;
+      --brand-dark: #0b5f58;
+      --accent: #0969da;
+      --warn-bg: #fff8c5;
+      --warn-line: #d4a72c;
+      --radius: 16px;
+      --shadow: 0 12px 32px rgba(31, 35, 40, .08);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background: var(--bg);
+      font: 16px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { width: min(1080px, calc(100% - 32px)); margin: 0 auto; }
+    header {
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(255,255,255,.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; }
+    .brand { font-weight: 800; color: var(--text); font-size: 17px; }
+    .nav-links { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; }
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: var(--brand); }
+    .hero {
+      padding: 64px 0 48px;
+      background:
+        radial-gradient(900px 420px at 85% -10%, rgba(15,118,110,.18), transparent 60%),
+        radial-gradient(700px 360px at -10% 10%, rgba(9,105,218,.12), transparent 60%);
+    }
+    .hero-grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: 36px; align-items: center; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 5px 12px; border-radius: 999px;
+      background: #daf5f0; color: var(--brand-dark);
+      font-weight: 700; font-size: 13px;
+    }
+    h1 { margin: 16px 0 10px; font-size: clamp(32px, 5vw, 50px); line-height: 1.18; letter-spacing: -.02em; }
+    .subtitle { margin: 0 0 12px; color: var(--brand-dark); font-size: clamp(18px, 2.4vw, 24px); font-weight: 700; }
+    .lead { margin: 0 0 24px; color: var(--muted); font-size: 17px; max-width: 680px; }
+    .actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 50px; padding: 0 22px; border-radius: 12px;
+      font-weight: 800; font-size: 16px; border: 1px solid transparent;
+      transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+    }
+    .btn:hover { text-decoration: none; transform: translateY(-1px); }
+    .btn-primary { background: var(--brand); color: #fff; box-shadow: 0 10px 24px rgba(15,118,110,.28); }
+    .btn-primary:hover { background: var(--brand-dark); }
+    .btn-ghost { background: #fff; color: var(--text); border-color: var(--line); }
+    .btn-ghost:hover { border-color: var(--brand); color: var(--brand-dark); }
+    .meta { margin-top: 18px; color: var(--muted); font-size: 13px; }
+    .meta code { background: #eef2f5; padding: 2px 6px; border-radius: 6px; word-break: break-all; }
+    .phone {
+      justify-self: center; width: min(310px, 100%);
+      background: #111827; border-radius: 34px; padding: 12px;
+      box-shadow: 0 24px 60px rgba(17,24,39,.28);
+      transform: rotate(1.2deg);
+    }
+    .screen { background: linear-gradient(160deg, #ecfdf5, #eff6ff 55%, #f8fafc); border-radius: 24px; padding: 18px; min-height: 430px; }
+    .screen-top { display: flex; justify-content: space-between; align-items: center; color: #334155; font-size: 12px; font-weight: 700; }
+    .screen h3 { margin: 24px 0 4px; text-align: center; font-size: 22px; color: #0f172a; }
+    .screen p { margin: 0 0 20px; text-align: center; color: #64748b; font-size: 12px; }
+    .opt { background: #fff; border: 1px solid #dbeafe; border-radius: 12px; padding: 12px 14px; margin: 10px 0; box-shadow: 0 4px 12px rgba(15,23,42,.05); font-size: 13px; color: #1e293b; }
+    .float {
+      margin-top: 22px; background: #0f172a; color: #e2e8f0; border-radius: 14px; padding: 12px;
+      box-shadow: 0 10px 22px rgba(15,23,42,.3); font-size: 12px;
+    }
+    .float-head { display: flex; justify-content: space-between; color: #94a3b8; margin-bottom: 8px; }
+    .float-btns { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 6px; }
+    .float-btns span { text-align: center; padding: 7px 4px; border-radius: 8px; background: #1e293b; }
+    .float-btns .start { background: var(--brand); color: #fff; font-weight: 800; }
+    .caption { text-align: center; color: var(--muted); font-size: 12px; margin-top: 10px; }
+    section { padding: 42px 0; }
+    .section-title { margin: 0 0 8px; font-size: clamp(24px, 3.4vw, 32px); line-height: 1.3; }
+    .section-sub { margin: 0 0 24px; color: var(--muted); }
+    .grid { display: grid; gap: 16px; }
+    .grid-3 { grid-template-columns: repeat(3, 1fr); }
+    .grid-4 { grid-template-columns: repeat(4, 1fr); }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+    .card h3 { margin: 0 0 8px; font-size: 18px; }
+    .card p { margin: 0; color: var(--muted); font-size: 14px; }
+    .icon { font-size: 24px; margin-bottom: 8px; }
+    .steps { counter-reset: step; display: grid; gap: 12px; }
+    .step { display: grid; grid-template-columns: 38px 1fr; gap: 12px; align-items: start; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+    .step::before { counter-increment: step; content: counter(step); width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--brand); color: #fff; font-weight: 800; }
+    .step strong { display: block; margin-bottom: 2px; }
+    .step span { color: var(--muted); font-size: 14px; }
+    details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin: 10px 0; }
+    summary { cursor: pointer; font-weight: 800; }
+    details p { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+    .notice { background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 14px; padding: 18px 20px; color: #4d2d00; }
+    .notice strong { display: block; margin-bottom: 4px; }
+    .notice p { margin: 6px 0 0; font-size: 14px; }
+    .changelog { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .changelog li { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; }
+    .changelog b { color: var(--brand-dark); }
+    footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--muted); font-size: 13px; }
+    footer p { margin: 6px 0; }
+    @media (max-width: 860px) {
+      .hero-grid { grid-template-columns: 1fr; }
+      .phone { transform: none; }
+      .grid-3, .grid-4 { grid-template-columns: 1fr 1fr; }
+      .nav-links { display: none; }
+    }
+    @media (max-width: 560px) {
+      .hero { padding-top: 40px; }
+      .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .btn { width: 100%; }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "E听说自动答题",
+        "alternateName": "E听说中学单词PK助手",
+        "operatingSystem": "Android 8.0+",
+        "applicationCategory": "EducationalApplication",
+        "softwareVersion": "3.2.1",
+        "softwareSize": "2.7 MB",
+        "datePublished": "2027-01-01",
+        "inLanguage": "zh-CN",
+        "description": "面向 E听说中学单词PK的安卓自动对局助手，支持系统无障碍、Shizuku、自建无线调试三种模式，本地词库自动学习。",
+        "downloadUrl": "https://github.com/janetohearnmlw110-creator/etingshuo-word-pk-assist/releases/download/v3.2.1/Etingshuo-Assist-v3.2.1.apk",
+        "url": "https://janetohearnmlw110-creator.github.io/etingshuo-word-pk-assist/",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" },
+        "license": "https://github.com/janetohearnmlw110-creator/etingshuo-word-pk-assist/blob/main/LICENSE"
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "E听说中学单词PK怎么自动答题？",
+            "acceptedAnswer": { "@type": "Answer", "text": "安装 APK 并选择一种控制模式，打开 E听说中学进入单词PK，让页面出现开始PK，再点悬浮窗的开始按钮。" }
+          },
+          {
+            "@type": "Question",
+            "name": "E听说自动答题支持哪些安卓版本？",
+            "acceptedAnswer": { "@type": "Answer", "text": "支持 Android 8.0 及以上，minSdk 26，targetSdk 34。v3.2.1 可直接覆盖 v3.2.0。" }
+          },
+          {
+            "@type": "Question",
+            "name": "安装提示发现风险或包含病毒怎么办？",
+            "acceptedAnswer": { "@type": "Answer", "text": "这是旧包名和旧签名时代的历史灰名单信誉缓存。v3.2.0 起已更换包名与签名，v3.2.1 继续保持；若仍提示，属于对无障碍加悬浮窗加自动点击组合的启发式判定，可无视风险继续安装或加入白名单。" }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="#">E听说自动答题</a>
+      <nav class="nav-links" aria-label="页面导航">
+        <a href="#download">下载</a>
+        <a href="#features">特性</a>
+        <a href="#modes">三种模式</a>
+        <a href="#guide">安装教程</a>
+        <a href="#faq">常见问题</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="hero">
+      <div class="wrap hero-grid">
+        <div>
+          <span class="eyebrow">v3.2.1 最新版 · Android 8.0+ · 约 2.7 MB</span>
+          <h1>E听说自动答题</h1>
+          <p class="subtitle">E听说中学 · 单词PK 自动对局助手</p>
+          <p class="lead">打开「单词PK」页面，悬浮窗点「开始」，自动匹配、答题、结算并连续开局。支持系统无障碍、Shizuku、自建无线调试三种控制模式；本地词库自动学习，答对生词自动收录。</p>
+          <div class="actions" id="download">
+            <a class="btn btn-primary" href="https://github.com/janetohearnmlw110-creator/etingshuo-word-pk-assist/releases/download/v3.2.1/Etingshuo-Assist-v3.2.1.apk">⬇ 下载最新 v3.2.1 APK</a>
+            <a class="btn btn-ghost" href="https://github.com/janetohearnmlw110-creator/etingshuo-word-pk-assist/releases/latest">查看 GitHub Releases</a>
+          </div>
+          <p class="meta">包名 <code>com.etsassist.wordpk</code> · versionCode 19 · 已装 v3.2.0 可直接覆盖升级 · 旧包名版本需全新安装<br>SHA-256：<code>32eb0fe21ece61e7ea4ef61447908420fe0893efca4e30c70affe3b8499d7245</code></p>
+        </div>
+        <div>
+          <div class="phone" aria-hidden="true">
+            <div class="screen">
+              <div class="screen-top"><span>单词PK</span><span>第 3/10 题</span></div>
+              <h3>选择正确释义</h3>
+              <p>界面示意</p>
+              <div class="opt">A. 早晨；上午</div>
+              <div class="opt">B. 下午；傍晚</div>
+              <div class="opt">C. 夜晚；深夜</div>
+              <div class="opt">D. 中午；正午</div>
+              <div class="float">
+                <div class="float-head"><span>E听说自动答题</span><span>答题中</span></div>
+                <div class="float-btns"><span class="start">开始</span><span>停止</span><span>—</span></div>
+              </div>
+            </div>
+          </div>
+          <p class="caption">界面示意图，实际界面以应用为准</p>
+        </div>
+      </div>
+    </div>
+
+    <section id="features">
+      <div class="wrap">
+        <h2 class="section-title">核心特性</h2>
+        <p class="section-sub">原生 Android 应用，不依赖 AutoX.js 运行时。</p>
+        <div class="grid grid-4">
+          <article class="card">
+            <div class="icon">🎮</div>
+            <h3>三种控制模式</h3>
+            <p>系统无障碍最快；Shizuku 免无线配对；Android 11+ 可自建无线调试，无需电脑。</p>
+          </article>
+          <article class="card">
+            <div class="icon">🧠</div>
+            <h3>本地优先答题引擎</h3>
+            <p>词库精确/词形/模糊匹配，词性释义打分、专名音译、词性推测；歧义跳过不盲点。</p>
+          </article>
+          <article class="card">
+            <div class="icon">⚡</div>
+            <h3>Rust 解析核心</h3>
+            <p>UI dump 解析热路径由零第三方 crate 的 Rust 动态库完成，异常自动回退 Java。</p>
+          </article>
+          <article class="card">
+            <div class="icon">📚</div>
+            <h3>词库自动学习</h3>
+            <p>仅明确答对才收录生词；支持导出/导入 JSON 词库，原子写盘并保留 .bak 回滚。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="modes">
+      <div class="wrap">
+        <h2 class="section-title">三种控制模式</h2>
+        <p class="section-sub">应用首页可切换，切换时会停止当前运行。</p>
+        <div class="grid grid-3">
+          <article class="card">
+            <h3>① 系统无障碍</h3>
+            <p>AccessibilityService 读取节点并点击，速度最快、无需额外安装。适合大多数设备。</p>
+          </article>
+          <article class="card">
+            <h3>② Shizuku</h3>
+            <p>通过 Shizuku 以 shell 身份读屏与点击，需要安装并启动 Shizuku 并在应用内授权。</p>
+          </article>
+          <article class="card">
+            <h3>③ 自建无线调试</h3>
+            <p>Android 11+ 应用内完成 ADB 配对（6 位码 + SPAKE2 + TLS 1.3），不需要 Shizuku 或电脑。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="guide">
+      <div class="wrap">
+        <h2 class="section-title">30 秒上手</h2>
+        <p class="section-sub">首次使用按下面顺序操作即可。</p>
+        <div class="steps">
+          <div class="step"><div><strong>安装 APK</strong><span>下载并安装 v3.2.1；已装 v3.2.0 可直接覆盖升级。首次安装需允许「未知来源」。</span></div></div>
+          <div class="step"><div><strong>选择控制模式</strong><span>打开「E听说自动答题」，在首页三选一，并按提示完成无障碍开启 / Shizuku 授权 / 无线调试配对。</span></div></div>
+          <div class="step"><div><strong>授予悬浮窗权限</strong><span>点「显示悬浮窗并启动服务」，允许「显示在其他应用上层」。</span></div></div>
+          <div class="step"><div><strong>进入单词PK页面</strong><span>打开 E听说中学 → 单词PK → 选好教材/单元，让页面出现「开始PK」。</span></div></div>
+          <div class="step"><div><strong>点悬浮窗「开始」</strong><span>切回 E听说中学，点击悬浮窗的「开始」，之后自动匹配、答题、结算并连续开局。</span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq">
+      <div class="wrap">
+        <h2 class="section-title">常见问题</h2>
+        <p class="section-sub">安装、模式选择与风险提示。</p>
+        <details open>
+          <summary>E听说中学单词PK怎么自动答题？</summary>
+          <p>安装 APK 并选择一种控制模式，打开 E听说中学进入「单词PK」，让页面出现「开始PK」，再点悬浮窗「开始」。建议从单词PK首页启动；从答题中途启动会漏计已答题目。</p>
+        </details>
+        <details>
+          <summary>支持哪些安卓版本？会覆盖旧版吗？</summary>
+          <p>支持 Android 8.0 及以上（minSdk 26 / targetSdk 34）。v3.2.1 沿用 com.etsassist.wordpk 包名与 v3.2.0 签名，可直接覆盖 v3.2.0；与旧包名 com.ets100.secondary.assist 的 v3.1.x 及更早版本互不覆盖。</p>
+        </details>
+        <details>
+          <summary>悬浮窗没有出现，或点开始提示模式未准备好？</summary>
+          <p>先确认已授予悬浮窗权限并重新点「显示悬浮窗并启动服务」。模式提示未准备好时，按首页提示完成对应准备：无障碍需开启系统服务；Shizuku 需启动并授权；无线调试需先配对并连接。</p>
+        </details>
+        <details>
+          <summary>新单词答对后没有收录？</summary>
+          <p>只有捕捉到明确答对反馈（如 +10、答对了、你真棒）才会写入词库；仅题目推进不会收录，答错或跳过也不会写入。</p>
+        </details>
+        <div class="notice" id="risk">
+          <strong>关于「发现风险 / 包含病毒 a.gray.devicemaster.a」</strong>
+          <p>这是旧包名 + 旧签名时代的历史灰名单信誉缓存。v3.2.0 起已更换包名 com.etsassist.wordpk 与签名，v3.2.1 继续保持。若仍出现提示，说明引擎对「无障碍 + 悬浮窗 + 自动点击」组合有启发式判定，可点「无视风险继续安装」或加入安全中心白名单；「开发者未验证」源于浏览器直发、无商店签名备案。</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <h2 class="section-title">更新记录</h2>
+        <ul class="changelog">
+          <li><b>v3.2.1（versionCode 19）</b>：Rust 重写 UI dump 解析热路径，双 ABI 16KB 对齐，保留 Java 回退；可直接覆盖 v3.2.0。</li>
+          <li><b>v3.2.0（versionCode 18）</b>：更换包名与签名，摆脱历史灰名单信誉；新增词库导出/导入。</li>
+          <li><b>v3.1.2（versionCode 17）</b>：移除 AutoJS 系类名与明文自动化命令串。</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p><strong>E听说自动答题</strong> · 面向 E听说中学单词PK的安卓辅助工具。</p>
+      <p>项目许可证：MIT + NO CLAUDE License（MITNC-1.0）；第三方组件 Apache-2.0，详见仓库 native/third_party/NOTICE.md。</p>
+      <p><a href="https://github.com/janetohearnmlw110-creator/etingshuo-word-pk-assist">GitHub 仓库</a> · <a href="https://github.com/janetohearnmlw110-creator/etingshuo-word-pk-assist/releases/latest">最新 Release</a> · <a href="https://github.com/janetohearnmlw110-creator/etingshuo-word-pk-assist/blob/main/README.md">完整使用说明</a></p>
+    </div>
+  </footer>
+</body>
+</html>
