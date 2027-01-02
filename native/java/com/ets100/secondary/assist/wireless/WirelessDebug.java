@@ -3,7 +3,7 @@ package com.ets100.secondary.assist.wireless;
 import android.content.Context;
 import android.net.nsd.NsdManager;
 import android.net.nsd.NsdServiceInfo;
-import android.util.Log;
+import com.ets100.secondary.assist.AppLog;
 
 import com.ets100.secondary.assist.WordBank;
 
@@ -91,12 +91,12 @@ public final class WirelessDebug {
                 lastHost = host;
                 lastPort = port;
                 lastError = "";
-                Log.i(TAG, "无线调试已连接：" + host + ":" + port);
+                AppLog.i(TAG, "无线调试已连接：" + host + ":" + port);
                 return true;
             }
         } catch (Throwable t) {
             lastError = "连接失败：" + shortMsg(t);
-            Log.d(TAG, "connect " + host + ":" + port + " failed: " + shortMsg(t));
+            AppLog.d(TAG, "connect " + host + ":" + port + " failed: " + shortMsg(t));
         }
         return false;
     }
@@ -172,7 +172,7 @@ public final class WirelessDebug {
             try { nsd.stopServiceDiscovery(listener); } catch (Throwable ignored) {}
             return found[0];
         } catch (Throwable t) {
-            Log.d(TAG, "mDNS 发现失败：" + shortMsg(t));
+            AppLog.d(TAG, "mDNS 发现失败：" + shortMsg(t));
             return -1;
         }
     }

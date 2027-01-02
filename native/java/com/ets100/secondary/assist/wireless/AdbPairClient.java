@@ -6,7 +6,7 @@
 package com.ets100.secondary.assist.wireless;
 
 import android.content.Context;
-import android.util.Log;
+import com.ets100.secondary.assist.AppLog;
 
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
@@ -181,7 +181,7 @@ public class AdbPairClient {
             // 设备已把内置公钥加入白名单；清除旧的端口缓存并记录已配对
             return new Result(true, "配对成功！现在可以直接控制手机");
         } catch (Throwable t) {
-            Log.e(TAG, "pair failed", t);
+            AppLog.e(TAG, "pair failed", t);
             return new Result(false, "配对失败：" + shortMsg(t));
         }
     }

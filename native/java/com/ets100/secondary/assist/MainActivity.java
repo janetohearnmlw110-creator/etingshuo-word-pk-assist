@@ -3,6 +3,9 @@ package com.ets100.secondary.assist;
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.Manifest;
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -42,6 +45,8 @@ import java.util.List;
 public class MainActivity extends Activity {
     private TextView statusView;
     private TextView accessStatus, shizukuStatus, wirelessStatus;
+    private TextView logView, logMeta, btnToggleLog;
+    private boolean logExpanded = false;
     private LinearLayout accessPanel, shizukuPanel, wirelessPanel;
     private RadioButton rbAccess, rbShizuku, rbWireless;
     private String pendingExportJson;
@@ -52,6 +57,8 @@ public class MainActivity extends Activity {
 
     private static final int REQUEST_EXPORT = 4001;
     private static final int REQUEST_IMPORT = 4002;
+    private static final int LOG_COLLAPSED_LINES = 8;
+    private static final int LOG_EXPANDED_LINES = 120;
     private EditText etPairPort, etPairCode, etConnectPort, etHost;
     private CheckBox cbOnline;
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -62,11 +69,24 @@ public class MainActivity extends Activity {
     private static final String KEY_HOST = "wireless_host";
     private static final String TARGET_PKG = "com.ets100.secondary";
     private static final String TARGET_LAUNCH_ACTIVITY = "com.ets100.secondary.ui.main.SplashScreenActivity";
+    private static final String TAG = "主界面";
 
     private final Runnable refresh = new Runnable() {
         @Override public void run() {
             updateStatus();
             ui.postDelayed(this, 1000);
+        }
+    };
+
+    private final Runnable logRefresh = new Runnable() {
+        @Override public void run() {
+            renderLogs();
+        }
+    };
+
+    private final AppLog.Listener logListener = new AppLog.Listener() {
+        @Override public void onLogChanged() {
+            ui.post(logRefresh);
         }
     };
 
@@ -121,6 +141,16 @@ public class MainActivity extends Activity {
         return b;
     }
 
+    private TextView chipButton(String label) {
+        TextView b = text(label, 12, 0xFFE2E8F0, Gravity.CENTER);
+        b.setTypeface(null, Typeface.BOLD);
+        b.setBackground(rounded(0xFF334155, 9));
+        b.setPadding(dp(12), dp(7), dp(12), dp(7));
+        b.setClickable(true);
+        b.setFocusable(true);
+        return b;
+    }
+
     private EditText edit(String hint, int inputType) {
         EditText e = new EditText(this);
         e.setHint(hint);
@@ -162,7 +192,7 @@ public class MainActivity extends Activity {
         TextView title = text("E听说自动答题", 28, 0xFFF8FAFC, 0);
         title.setTypeface(null, Typeface.BOLD);
         root.addView(title, lp(-2, 2));
-        root.addView(text("原生 Android 版 v3.2.5 · 三种控制模式", 12, 0xFF94A3B8, 0), lp(-2, 4));
+        root.addView(text("原生 Android 版 v3.2.6 · 三种控制模式", 12, 0xFF94A3B8, 0), lp(-2, 4));
 
         // ---------------- 运行状态 ----------------
         LinearLayout statusCard = card();
@@ -372,6 +402,54 @@ public class MainActivity extends Activity {
         actionCard.addView(text("建议从 E听说中学 → 单词PK 首页启动，识别更稳定。", 11, 0xFF94A3B8, 0), lp(-2, 10));
         root.addView(actionCard, lp(-2, 8));
 
+        // ---------------- 运行日志（仅主界面显示，悬浮窗不显示） ----------------
+        root.addView(sectionTitle("运行日志"), lp(-2, 22));
+        LinearLayout logCard = card();
+        LinearLayout logHeader = new LinearLayout(this);
+        logHeader.setOrientation(LinearLayout.HORIZONTAL);
+        logHeader.setGravity(Gravity.CENTER_VERTICAL);
+        logMeta = text("最近 0 条", 11, 0xFF94A3B8, 0);
+        logHeader.addView(logMeta, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        TextView btnClearLog = chipButton("清空");
+        btnClearLog.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                AppLog.clear();
+                renderLogs();
+                toast("日志已清空");
+            }
+        });
+        logHeader.addView(btnClearLog);
+        logCard.addView(logHeader);
+
+        logView = text("暂无日志", 11, 0xFFCBD5E1, 0);
+        logView.setTypeface(Typeface.MONOSPACE);
+        logView.setLineSpacing(dp(2), 1f);
+        logView.setBackground(rounded(0xFF0F172A, 10));
+        logView.setPadding(dp(12), dp(10), dp(12), dp(10));
+        logView.setTextIsSelectable(true);
+        logCard.addView(logView, lp(-2, 8));
+
+        LinearLayout logButtons = new LinearLayout(this);
+        logButtons.setOrientation(LinearLayout.HORIZONTAL);
+        btnToggleLog = chipButton("展开全部");
+        btnToggleLog.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                logExpanded = !logExpanded;
+                renderLogs();
+            }
+        });
+        TextView btnCopyLog = chipButton("复制日志");
+        btnCopyLog.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { copyLogs(); }
+        });
+        LinearLayout.LayoutParams lb1 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+        lb1.rightMargin = dp(8);
+        logButtons.addView(btnToggleLog, lb1);
+        logButtons.addView(btnCopyLog, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        logCard.addView(logButtons, lp(-2, 10));
+        logCard.addView(text("日志仅保存在本机内存，最多保留 300 条；悬浮窗不显示日志。", 11, 0xFF94A3B8, 0), lp(-2, 8));
+        root.addView(logCard, lp(-2, 8));
+
         root.addView(text("MIT + NO CLAUDE License (MITNC-1.0) · 仅供自己有权使用的练习场景", 11, 0xFF64748B, Gravity.CENTER), lp(-2, 20));
 
         setContentView(scroll);
@@ -390,6 +468,7 @@ public class MainActivity extends Activity {
                         : checkedId == rbWireless.getId() ? AssistService.MODE_WIRELESS
                         : AssistService.MODE_ACCESSIBILITY;
                 AssistService.setMode(MainActivity.this, m);
+                AppLog.i(TAG, "切换控制模式：" + (m == AssistService.MODE_SHIZUKU ? "Shizuku" : m == AssistService.MODE_WIRELESS ? "自建无线调试" : "系统无障碍"));
                 updateModePanels();
                 updateStatus();
             }
@@ -517,6 +596,7 @@ public class MainActivity extends Activity {
             return;
         }
         AssistService.start(this);
+        AppLog.i(TAG, "悬浮窗服务已启动，当前模式：" + (m == AssistService.MODE_SHIZUKU ? "Shizuku" : m == AssistService.MODE_WIRELESS ? "自建无线调试" : "系统无障碍"));
         toast("悬浮窗已启动，请切到 E听说中学 → 单词PK 后点「开始」");
     }
 
@@ -531,14 +611,60 @@ public class MainActivity extends Activity {
             if (launch.resolveActivity(pm) == null) launch = null;
         }
         if (launch == null) {
+            AppLog.w(TAG, "打开 E听说中学失败：未找到可启动的 Activity");
             toast("未安装 E听说中学");
             return;
         }
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             startActivity(launch);
+            AppLog.i(TAG, "打开 E听说中学：" + launch);
         } catch (Throwable e) {
+            AppLog.e(TAG, "打开 E听说中学失败", e);
             toast("打开 E听说中学失败：" + e.getMessage());
+        }
+    }
+
+    private void renderLogs() {
+        if (logView == null) return;
+        int total = AppLog.size();
+        int limit = logExpanded ? LOG_EXPANDED_LINES : LOG_COLLAPSED_LINES;
+        List<AppLog.Entry> entries = AppLog.tail(limit);
+        if (entries.isEmpty()) {
+            logView.setText("暂无日志");
+        } else {
+            StringBuilder sb = new StringBuilder();
+            for (AppLog.Entry entry : entries) {
+                if (sb.length() > 0) sb.append('\n');
+                sb.append(entry.format());
+            }
+            logView.setText(sb.toString());
+        }
+        logMeta.setText(entries.isEmpty() ? "最近 0 条" : "最近 " + entries.size() + " / " + total + " 条");
+        if (btnToggleLog != null) btnToggleLog.setText(logExpanded ? "收起" : "展开全部");
+    }
+
+    private void copyLogs() {
+        List<AppLog.Entry> all = AppLog.snapshot();
+        if (all.isEmpty()) {
+            toast("暂无日志");
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (AppLog.Entry entry : all) {
+            if (sb.length() > 0) sb.append('\n');
+            sb.append(entry.format());
+        }
+        try {
+            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm == null) {
+                toast("复制失败：剪贴板不可用");
+                return;
+            }
+            cm.setPrimaryClip(ClipData.newPlainText("E听说自动答题日志", sb.toString()));
+            toast("日志已复制（" + all.size() + " 条）");
+        } catch (Throwable e) {
+            toast("复制失败：" + e.getMessage());
         }
     }
 
@@ -553,6 +679,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        AppLog.addListener(logListener);
+        renderLogs();
         ui.removeCallbacks(refresh);
         ui.post(refresh);
     }
@@ -560,6 +688,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        AppLog.removeListener(logListener);
+        ui.removeCallbacks(logRefresh);
         ui.removeCallbacks(refresh);
     }
 

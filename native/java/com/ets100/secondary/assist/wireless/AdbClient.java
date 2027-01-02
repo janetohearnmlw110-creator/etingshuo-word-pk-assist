@@ -5,7 +5,7 @@
  */
 package com.ets100.secondary.assist.wireless;
 
-import android.util.Log;
+import com.ets100.secondary.assist.AppLog;
 
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
