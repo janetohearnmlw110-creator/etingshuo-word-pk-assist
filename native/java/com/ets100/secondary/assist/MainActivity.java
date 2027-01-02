@@ -6,6 +6,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -79,6 +80,27 @@ public class MainActivity extends Activity {
         return d;
     }
 
+    private GradientDrawable outlined(int fill, int stroke, int radiusDp, int strokeDp) {
+        GradientDrawable d = rounded(fill, radiusDp);
+        d.setStroke(dp(strokeDp), stroke);
+        return d;
+    }
+
+    private LinearLayout card() {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setPadding(dp(16), dp(15), dp(16), dp(15));
+        c.setBackground(outlined(0xFF1E293B, 0xFF2B3A4F, 16, 1));
+        return c;
+    }
+
+    private TextView sectionTitle(String label) {
+        TextView tv = text(label, 12, 0xFF7DD3FC, 0);
+        tv.setTypeface(null, Typeface.BOLD);
+        tv.setLetterSpacing(0.08f);
+        return tv;
+    }
+
     private TextView text(String s, float sp, int color, int gravity) {
         TextView tv = new TextView(this);
         tv.setText(s);
@@ -90,8 +112,10 @@ public class MainActivity extends Activity {
 
     private TextView button(String label, int bgColor) {
         TextView b = text(label, 15, Color.WHITE, Gravity.CENTER);
-        b.setBackground(rounded(bgColor, 10));
-        b.setPadding(dp(12), dp(11), dp(12), dp(11));
+        b.setTypeface(null, Typeface.BOLD);
+        b.setBackground(rounded(bgColor, 12));
+        b.setPadding(dp(14), dp(12), dp(14), dp(12));
+        b.setMinHeight(dp(46));
         b.setClickable(true);
         b.setFocusable(true);
         return b;
@@ -105,8 +129,8 @@ public class MainActivity extends Activity {
         e.setTextSize(14);
         e.setInputType(inputType);
         e.setSingleLine(true);
-        e.setBackground(rounded(0xFF1E293B, 8));
-        e.setPadding(dp(10), dp(9), dp(10), dp(9));
+        e.setBackground(outlined(0xFF0F172A, 0xFF334155, 10, 1));
+        e.setPadding(dp(12), dp(11), dp(12), dp(11));
         return e;
     }
 
@@ -123,25 +147,34 @@ public class MainActivity extends Activity {
         WirelessDebug.init(this);
 
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(0xFF0F172A);
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(0xFF0B1220);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(20), dp(26), dp(20), dp(26));
+        root.setPadding(dp(18), dp(22), dp(18), dp(28));
         scroll.addView(root);
 
-        TextView title = text("E听说自动答题", 26, 0xFFF8FAFC, 0);
-        title.setTypeface(null, Typeface.BOLD);
-        root.addView(title);
-        root.addView(text("原生 Android 版 v3.2.4 · 三种控制模式（全新包名）", 13, 0xFF94A3B8, 0), lp(-2, 4));
+        TextView eyebrow = text("E听说中学 · 单词PK 助手", 12, 0xFF5EEAD4, 0);
+        eyebrow.setTypeface(null, Typeface.BOLD);
+        eyebrow.setLetterSpacing(0.08f);
+        root.addView(eyebrow);
 
-        statusView = text("", 14, 0xFFE2E8F0, 0);
-        statusView.setBackground(rounded(0xFF1E293B, 12));
-        statusView.setPadding(dp(14), dp(12), dp(14), dp(12));
-        statusView.setLineSpacing(dp(2), 1f);
-        root.addView(statusView, lp(-2, 16));
+        TextView title = text("E听说自动答题", 28, 0xFFF8FAFC, 0);
+        title.setTypeface(null, Typeface.BOLD);
+        root.addView(title, lp(-2, 2));
+        root.addView(text("原生 Android 版 v3.2.5 · 三种控制模式", 12, 0xFF94A3B8, 0), lp(-2, 4));
+
+        // ---------------- 运行状态 ----------------
+        LinearLayout statusCard = card();
+        statusCard.addView(sectionTitle("运行状态"));
+        statusView = text("", 13, 0xFFE2E8F0, 0);
+        statusView.setLineSpacing(dp(3), 1f);
+        statusCard.addView(statusView, lp(-2, 8));
+        root.addView(statusCard, lp(-2, 16));
 
         TextView btnStar = button("⭐ 觉得好用？给个 Star 支持更新", 0xFFF59E0B);
         btnStar.setTextColor(0xFF111827);
+        btnStar.setTextSize(14);
         btnStar.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 try {
@@ -155,29 +188,27 @@ public class MainActivity extends Activity {
         root.addView(btnStar, lp(-2, 12));
 
         // ---------------- 模式选择 ----------------
-        TextView modeTitle = text("控制模式（三选一）", 16, 0xFFF8FAFC, 0);
-        modeTitle.setTypeface(null, Typeface.BOLD);
-        root.addView(modeTitle, lp(-2, 18));
+        root.addView(sectionTitle("控制模式"), lp(-2, 22));
+        LinearLayout modeCard = card();
+        modeCard.setPadding(dp(10), dp(4), dp(10), dp(4));
 
         RadioGroup group = new RadioGroup(this);
         group.setOrientation(RadioGroup.VERTICAL);
-        rbAccess = radio("① 系统无障碍（无需额外安装）");
-        rbShizuku = radio("② Shizuku（需要安装并启动 Shizuku）");
-        rbWireless = radio("③ 自建无线调试（Android 11+，无需 Shizuku）");
+        rbAccess = radio("① 系统无障碍 · 最快，无需额外安装");
+        rbShizuku = radio("② Shizuku · 需安装并授权");
+        rbWireless = radio("③ 自建无线调试 · Android 11+");
         group.addView(rbAccess);
         group.addView(rbShizuku);
         group.addView(rbWireless);
-        root.addView(group, lp(-2, 6));
+        modeCard.addView(group);
+        root.addView(modeCard, lp(-2, 8));
 
         // ---------------- 无障碍面板 ----------------
-        accessPanel = new LinearLayout(this);
-        accessPanel.setOrientation(LinearLayout.VERTICAL);
-        accessPanel.setPadding(dp(14), dp(12), dp(14), dp(12));
-        accessPanel.setBackground(rounded(0xFF1E293B, 12));
+        accessPanel = card();
         accessStatus = text("", 13, 0xFFE2E8F0, 0);
         accessStatus.setLineSpacing(dp(2), 1f);
         accessPanel.addView(accessStatus);
-        TextView btnAccess = button("开启系统无障碍服务", 0xFF7C3AED);
+        TextView btnAccess = button("开启系统无障碍服务", 0xFF0D9488);
         btnAccess.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 Toast.makeText(MainActivity.this, "请在列表中找到「E听说自动答题」并开启", Toast.LENGTH_LONG).show();
@@ -185,15 +216,12 @@ public class MainActivity extends Activity {
                 catch (Throwable e) { toast("无法打开无障碍设置"); }
             }
         });
-        accessPanel.addView(btnAccess, lp(-2, 10));
-        accessPanel.addView(text("说明：无障碍模式使用系统读屏节点，速度最快；升级后若系统仍显示已开启但无法使用，请关闭再重新开启一次。", 12, 0xFF94A3B8, 0), lp(-2, 8));
+        accessPanel.addView(btnAccess, lp(-2, 12));
+        accessPanel.addView(text("说明：无障碍模式使用系统读屏节点，速度最快；升级后若系统仍显示已开启但无法使用，请关闭再重新开启一次。", 12, 0xFF94A3B8, 0), lp(-2, 10));
         root.addView(accessPanel, lp(-2, 10));
 
         // ---------------- Shizuku 面板 ----------------
-        shizukuPanel = new LinearLayout(this);
-        shizukuPanel.setOrientation(LinearLayout.VERTICAL);
-        shizukuPanel.setPadding(dp(14), dp(12), dp(14), dp(12));
-        shizukuPanel.setBackground(rounded(0xFF1E293B, 12));
+        shizukuPanel = card();
         shizukuStatus = text("", 13, 0xFFE2E8F0, 0);
         shizukuStatus.setLineSpacing(dp(2), 1f);
         shizukuPanel.addView(shizukuStatus);
@@ -220,15 +248,12 @@ public class MainActivity extends Activity {
         shLp.rightMargin = dp(8);
         shButtons.addView(btnOpenShizuku, shLp);
         shButtons.addView(btnRequestShizuku, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        shizukuPanel.addView(shButtons, lp(-2, 10));
-        shizukuPanel.addView(text("步骤：安装并启动 Shizuku（可用无线调试启动）→ 回到本应用点「请求授权」→ 在弹窗中允许。Shizuku 服务重启后需重新授权/启动。", 12, 0xFF94A3B8, 0), lp(-2, 8));
+        shizukuPanel.addView(shButtons, lp(-2, 12));
+        shizukuPanel.addView(text("步骤：安装并启动 Shizuku（可用无线调试启动）→ 回到本应用点「请求授权」→ 在弹窗中允许。Shizuku 服务重启后需重新授权/启动。", 12, 0xFF94A3B8, 0), lp(-2, 10));
         root.addView(shizukuPanel, lp(-2, 10));
 
         // ---------------- 无线调试面板 ----------------
-        wirelessPanel = new LinearLayout(this);
-        wirelessPanel.setOrientation(LinearLayout.VERTICAL);
-        wirelessPanel.setPadding(dp(14), dp(12), dp(14), dp(12));
-        wirelessPanel.setBackground(rounded(0xFF1E293B, 12));
+        wirelessPanel = card();
         wirelessStatus = text("", 13, 0xFFE2E8F0, 0);
         wirelessStatus.setLineSpacing(dp(2), 1f);
         wirelessPanel.addView(wirelessStatus);
@@ -237,7 +262,7 @@ public class MainActivity extends Activity {
         etPairCode = edit("6 位配对码", InputType.TYPE_CLASS_NUMBER);
         etConnectPort = edit("连接端口（无线调试主页显示的端口）", InputType.TYPE_CLASS_NUMBER);
         etHost = edit("连接地址（默认 127.0.0.1）", InputType.TYPE_CLASS_TEXT);
-        wirelessPanel.addView(etPairPort, lp(-2, 10));
+        wirelessPanel.addView(etPairPort, lp(-2, 12));
         wirelessPanel.addView(etPairCode, lp(-2, 8));
         wirelessPanel.addView(etConnectPort, lp(-2, 8));
         wirelessPanel.addView(etHost, lp(-2, 8));
@@ -267,19 +292,22 @@ public class MainActivity extends Activity {
         wLp2.rightMargin = dp(6);
         wButtons.addView(btnConnect, wLp2);
         wButtons.addView(btnDisconnect, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        wirelessPanel.addView(wButtons, lp(-2, 10));
+        wirelessPanel.addView(wButtons, lp(-2, 12));
         wirelessPanel.addView(text(
-                "步骤：开发者选项 → 无线调试（打开）→ 点「使用配对码配对设备」，把弹窗里的 6 位配对码填到上方（配对端口留空会自动发现，失败时可手动填弹窗里的端口）→ 点「配对」。\n" +
-                "配对成功后关闭弹窗，把无线调试主页显示的端口填到「连接端口」→ 点「连接」。\n" +
-                "同一局域网内首次配对即可；关闭/重启无线调试后端口会变化，需要重新填连接端口（配对身份会保留，通常无需再次配对）。",
-                12, 0xFF94A3B8, 0), lp(-2, 8));
+                "① 开发者选项 → 无线调试 → 使用配对码配对设备，把 6 位码填到上方（端口可留空自动发现），点「配对」。\n" +
+                "② 关闭弹窗，把无线调试主页端口填入「连接端口」，点「连接」。\n" +
+                "端口在重启无线调试后会变化，配对身份会保留，通常无需再次配对。",
+                12, 0xFF94A3B8, 0), lp(-2, 10));
         root.addView(wirelessPanel, lp(-2, 10));
 
-        // ---------------- 在线词典开关 ----------------
+        // ---------------- 偏好与词库 ----------------
+        root.addView(sectionTitle("偏好与词库"), lp(-2, 22));
+        LinearLayout prefCard = card();
         cbOnline = new CheckBox(this);
-        cbOnline.setText("启用在线词典兜底（本地词库未命中时联网查询有道）");
+        cbOnline.setText("在线词典兜底（本地未命中时联网查询有道）");
         cbOnline.setTextSize(13);
-        cbOnline.setTextColor(0xFFCBD5E1);
+        cbOnline.setTextColor(0xFFE2E8F0);
+        cbOnline.setButtonTintList(ColorStateList.valueOf(0xFF2DD4BF));
         cbOnline.setChecked(getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean("online_lookup", true));
         cbOnline.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
             @Override public void onCheckedChanged(android.widget.CompoundButton buttonView, boolean isChecked) {
@@ -288,9 +316,8 @@ public class MainActivity extends Activity {
                 toast(isChecked ? "在线词典兜底已开启" : "在线词典兜底已关闭（仅使用本地词库与本地规则）");
             }
         });
-        root.addView(cbOnline, lp(-2, 12));
+        prefCard.addView(cbOnline);
 
-        // ---------------- 词库备份 ----------------
         LinearLayout backupRow = new LinearLayout(this);
         backupRow.setOrientation(LinearLayout.HORIZONTAL);
         TextView btnExport = button("导出词库", 0xFF334155);
@@ -321,15 +348,19 @@ public class MainActivity extends Activity {
         beLp.rightMargin = dp(8);
         backupRow.addView(btnExport, beLp);
         backupRow.addView(btnImport, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        root.addView(backupRow, lp(-2, 12));
-        root.addView(text("备份/迁移自动收录的生词；换用新设备前先导出。", 11, 0xFF64748B, 0), lp(-2, 6));
+        prefCard.addView(backupRow, lp(-2, 10));
+        prefCard.addView(text("备份自动收录的生词，换设备前建议先导出。", 11, 0xFF94A3B8, 0), lp(-2, 8));
+        root.addView(prefCard, lp(-2, 8));
 
-        // ---------------- 通用按钮 ----------------
+        // ---------------- 快速操作 ----------------
+        root.addView(sectionTitle("快速操作"), lp(-2, 22));
+        LinearLayout actionCard = card();
         TextView btnShow = button("显示悬浮窗并启动服务", 0xFF16A34A);
+        btnShow.setTextSize(16);
         btnShow.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { showOverlay(); }
         });
-        root.addView(btnShow, lp(-2, 16));
+        actionCard.addView(btnShow);
 
         TextView btnOpen = button("打开 E听说中学", 0xFF334155);
         btnOpen.setOnClickListener(new View.OnClickListener() {
@@ -337,9 +368,11 @@ public class MainActivity extends Activity {
                 openTargetApp();
             }
         });
-        root.addView(btnOpen, lp(-2, 10));
+        actionCard.addView(btnOpen, lp(-2, 10));
+        actionCard.addView(text("建议从 E听说中学 → 单词PK 首页启动，识别更稳定。", 11, 0xFF94A3B8, 0), lp(-2, 10));
+        root.addView(actionCard, lp(-2, 8));
 
-        root.addView(text("MIT + NO CLAUDE License (MITNC-1.0) · 仅供自己有权使用的练习场景", 11, 0xFF64748B, Gravity.CENTER), lp(-2, 16));
+        root.addView(text("MIT + NO CLAUDE License (MITNC-1.0) · 仅供自己有权使用的练习场景", 11, 0xFF64748B, Gravity.CENTER), lp(-2, 20));
 
         setContentView(scroll);
 
@@ -372,9 +405,11 @@ public class MainActivity extends Activity {
     private RadioButton radio(String label) {
         RadioButton rb = new RadioButton(this);
         rb.setText(label);
-        rb.setTextSize(15);
+        rb.setTextSize(14);
         rb.setTextColor(0xFFE2E8F0);
-        rb.setPadding(0, dp(6), 0, dp(6));
+        rb.setPadding(0, dp(9), 0, dp(9));
+        int[][] states = new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}};
+        rb.setButtonTintList(new ColorStateList(states, new int[]{0xFF2DD4BF, 0xFF64748B}));
         return rb;
     }
 
