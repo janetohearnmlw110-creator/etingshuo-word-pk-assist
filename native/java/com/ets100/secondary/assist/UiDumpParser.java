@@ -11,6 +11,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -47,7 +48,13 @@ public final class UiDumpParser {
                     String boundsStr = parser.getAttributeValue(null, "bounds");
                     if (pkg != null && pkg.equals(TARGET_PKG) && text != null) {
                         String t = WordBank.normText(text);
-                        if (!t.isEmpty() && boundsStr != null) {
+                        String rid0 = parser.getAttributeValue(null, "resource-id");
+                        String desc0 = parser.getAttributeValue(null, "content-desc");
+                        // 无文本图标关闭按钮（仅 desc 或 resource-id 含 close）也要收集
+                        boolean keep = !t.isEmpty()
+                                || (desc0 != null && !desc0.isEmpty())
+                                || (rid0 != null && rid0.toLowerCase(Locale.ROOT).contains("close"));
+                        if (keep && boundsStr != null) {
                             Matcher m = BOUNDS.matcher(boundsStr);
                             if (m.matches()) {
                                 int l = Integer.parseInt(m.group(1));
@@ -66,10 +73,8 @@ public final class UiDumpParser {
                                         String click = parser.getAttributeValue(null, "clickable");
                                         n.clickable = "true".equalsIgnoreCase(click);
                                         n.clickBounds = new Rect(n.bounds);
-                                        String rid = parser.getAttributeValue(null, "resource-id");
-                                        n.resourceId = rid == null ? "" : rid;
-                                        String desc = parser.getAttributeValue(null, "content-desc");
-                                        n.desc = desc == null ? "" : desc;
+                                        n.resourceId = rid0 == null ? "" : rid0;
+                                        n.desc = desc0 == null ? "" : desc0;
                                         nodes.add(n);
                                     }
                                 }

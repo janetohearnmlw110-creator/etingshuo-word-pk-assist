@@ -72,7 +72,7 @@ public class AssistService extends Service {
     private static final int PANEL_HEIGHT_GUESS_DP = 262;
     private static final int BUBBLE_SIZE_DP = 54;
 
-    private static final String[] RESULT_TEXTS = {"恭喜你", "PK获胜", "PK失败", "查看PK详情", "你赢了", "你输了", "本局结束", "比赛结束", "平局"};
+    private static final String[] RESULT_TEXTS = {"恭喜你", "PK获胜", "PK失败", "你赢了", "你输了", "本局结束", "比赛结束", "平局", "很遗憾"};
     private static final String[] MATCH_TEXTS = {"匹配中", "正在匹配", "正在寻找对手", "寻找对手中", "等待对手中"};
     private static final String[] POSITIVE_FEEDBACK = {"+10", "答对了", "你真棒", "回答正确", "太棒了"};
     private static final String[] NEGATIVE_FEEDBACK = {"答错了", "回答错误", "答得不对", "未答对", "再接再厉"};
@@ -104,6 +104,7 @@ public class AssistService extends Service {
     private int matchFailures = 0;
     private long phaseSince = 0, lastProgressAt = 0, matchStartAt = 0;
     private long lobbyNextClickAt = 0, resultNextTryAt = 0;
+    private int resultBlindTries = 0;
     private boolean inRound = false, roundCounted = false;
     private String lastQuestionKey = null, skippedKey = null;
     private final Set<String> answeredKeys = new HashSet<>();
@@ -514,7 +515,13 @@ public class AssistService extends Service {
         try {
             String raw = node.getText() == null ? "" : node.getText().toString();
             String t = WordBank.normText(raw);
-            if (!t.isEmpty()) {
+            String desc = "";
+            try { desc = node.getContentDescription() == null ? "" : node.getContentDescription().toString(); } catch (Throwable ignored) {}
+            String rid = "";
+            try { rid = node.getViewIdResourceName() == null ? "" : node.getViewIdResourceName(); } catch (Throwable ignored) {}
+            // 无文本图标关闭按钮（仅 desc 或 resource-id 含 close）也要收集，供结算页关闭识别
+            boolean keep = !t.isEmpty() || !desc.isEmpty() || rid.toLowerCase(Locale.ROOT).contains("close");
+            if (keep) {
                 String pkg = packageOf(node);
                 if (pkg.isEmpty() || TARGET_PKG.equals(pkg)) {
                     Rect b = new Rect();
@@ -528,8 +535,8 @@ public class AssistService extends Service {
                             sn.bounds = b;
                             sn.cx = (b.left + b.right) / 2;
                             sn.cy = (b.top + b.bottom) / 2;
-                            try { sn.resourceId = node.getViewIdResourceName() == null ? "" : node.getViewIdResourceName(); } catch (Throwable ignored) {}
-                            try { sn.desc = node.getContentDescription() == null ? "" : node.getContentDescription().toString(); } catch (Throwable ignored) {}
+                            sn.resourceId = rid;
+                            sn.desc = desc;
                             sn.clickable = isClickableWithin(sn, 2);
                             Rect cb = findClickableBounds(node);
                             sn.clickBounds = cb != null ? cb : b;
@@ -596,7 +603,12 @@ public class AssistService extends Service {
         return matches.isEmpty() ? null : matches.get(0);
     }
 
-    private static boolean isScreenResult(ScreenInfo screen) { return screen != null && hasTextAny(screen, RESULT_TEXTS); }
+    private static boolean isScreenResult(ScreenInfo screen) {
+        if (screen == null) return false;
+        if (hasTextAny(screen, RESULT_TEXTS)) return true;
+        // 「查看PK详情」也出现在大厅/战绩页：仅当页面不像 PK 大厅时才视为结算弹窗
+        return hasTextAny(screen, new String[]{"查看PK详情"}) && !looksLikePkPage(screen);
+    }
 
     private static Progress findProgress(ScreenInfo screen) {
         if (screen == null) return null;
@@ -989,7 +1001,7 @@ public class AssistService extends Service {
     private ScreenNode findCloseNode(ScreenInfo screen) {
         if (screen == null) return null;
         for (ScreenNode n : screen.nodes) {
-            if (n.resourceId != null && n.resourceId.contains("iv_close")) return n;
+            if (n.resourceId != null && n.resourceId.toLowerCase(Locale.ROOT).contains("close")) return n;
         }
         List<ScreenNode> cands = new ArrayList<>();
         for (ScreenNode n : screen.nodes) {
@@ -1004,7 +1016,10 @@ public class AssistService extends Service {
         });
         if (!cands.isEmpty()) return cands.get(0);
         for (ScreenNode n : screen.nodes) {
-            if (n.desc != null && (n.desc.contains("关闭") || n.desc.toLowerCase(Locale.ROOT).contains("close"))) return n;
+            if (n.desc == null) continue;
+            String d = WordBank.compact(n.desc);
+            if (d.equals("×") || d.equals("✕") || d.equals("✖") || d.equals("╳") || d.equals("x") || d.contains("关闭")
+                    || n.desc.toLowerCase(Locale.ROOT).contains("close")) return n;
         }
         return null;
     }
@@ -1051,6 +1066,22 @@ public class AssistService extends Service {
                 Log.i(TAG, "点击「开始PK」");
             } else {
                 detail = "点击「开始PK」未生效，将重试…"; renderPanel();
+            }
+            return;
+        }
+        ScreenNode again = findBestNodeByCompact(info, new String[]{"再来一局", "继续pk"}, false);
+        if (again != null) {
+            if (now < lobbyNextClickAt) return;
+            lobbyNextClickAt = now + 1800;
+            if (clickScreenNode(again, findClickableBounds(again.node))) {
+                markProgress(token);
+                roundScore = 0; qno = "--/10"; answeredKeys.clear(); pending = null; skippedKey = null;
+                inRound = false; roundCounted = false; lastQuestionKey = null;
+                resetRoundTimer();
+                detail = "已点击「再来一局」，等待匹配…"; renderPanel();
+                Log.i(TAG, "点击「再来一局/继续PK」");
+            } else {
+                detail = "点击「再来一局」未生效，将重试…"; renderPanel();
             }
             return;
         }
@@ -1269,7 +1300,7 @@ public class AssistService extends Service {
 
     private String detectOutcome(ScreenInfo screen) {
         if (hasTextAny(screen, new String[]{"PK获胜", "恭喜你", "你赢了", "胜利"})) return "获胜";
-        if (hasTextAny(screen, new String[]{"PK失败", "你输了", "失败"})) return "失败";
+        if (hasTextAny(screen, new String[]{"PK失败", "你输了", "失败", "很遗憾"})) return "失败";
         if (hasTextAny(screen, new String[]{"平局", "打平"})) return "平局";
         return "完成";
     }
@@ -1279,6 +1310,7 @@ public class AssistService extends Service {
         if (!"RESULT".equals(phase)) {
             setPhase(token, "RESULT", "结算中…");
             resultNextTryAt = 0;
+            resultBlindTries = 0;
             Log.i(TAG, "进入结算页");
         }
         if (!roundCounted) {
@@ -1311,16 +1343,28 @@ public class AssistService extends Service {
         ScreenNode closeNode = findCloseNode(s);
         if (closeNode != null) {
             clickScreenNode(closeNode, findClickableBounds(closeNode.node));
-            if (waitResultGone(token, 600)) { setPhase(token, "LOBBY", "已关闭结算页，准备下一局"); return; }
+            if (waitResultGone(token, 900)) { setPhase(token, "LOBBY", "已关闭结算页，准备下一局"); return; }
         }
         if (!isActive(token)) return;
         Log.i(TAG, "关闭按钮未生效，执行返回");
         safeBack();
-        if (waitResultGone(token, 600)) { setPhase(token, "LOBBY", "已返回，准备下一局"); return; }
+        if (waitResultGone(token, 900)) { setPhase(token, "LOBBY", "已返回，准备下一局"); return; }
         if (!isActive(token)) return;
         safeBack();
-        if (waitResultGone(token, 700)) { setPhase(token, "LOBBY", "已返回，准备下一局"); return; }
+        if (waitResultGone(token, 1000)) { setPhase(token, "LOBBY", "已返回，准备下一局"); return; }
         if (!isActive(token)) return;
+        // 兜底：部分结算弹窗的关闭按钮无文本/描述且拦截返回键，
+        // 按「查看PK详情」按钮位置推算右上角 × 并点击。
+        resultBlindTries++;
+        ScreenNode detailBtn = findBestNodeByCompact(s, new String[]{"查看pk详情"}, false);
+        if (detailBtn != null) {
+            Rect b = detailBtn.clickBounds != null ? detailBtn.clickBounds : detailBtn.bounds;
+            int x = Math.min(Math.max(b.right + Math.round(screenW * 0.02f), 40), screenW - 40);
+            int y = Math.min(Math.max(b.top - Math.round(screenH * 0.176f), 80), screenH - 40);
+            Log.i(TAG, "结算页兜底点击 × 附近：(" + x + "," + y + ")");
+            tapBounds(new Rect(x - 2, y - 2, x + 2, y + 2));
+            if (waitResultGone(token, 900)) { setPhase(token, "LOBBY", "已关闭结算页，准备下一局"); return; }
+        }
         resultNextTryAt = System.currentTimeMillis() + 1500;
         detail = "结算页暂未关闭，稍后重试…"; renderPanel();
         Log.i(TAG, "结算页关闭失败，1.5 秒后重试");

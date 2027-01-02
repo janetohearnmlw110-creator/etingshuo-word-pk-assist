@@ -3,8 +3,8 @@
      新包名让引擎按全新身份重新评估；应用内 Java 类名保持不变，构建时用 aapt2 的 custom-package 参数固定 R 类包名。 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.etsassist.wordpk"
-    android:versionCode="20"
-    android:versionName="3.2.2">
+    android:versionCode="21"
+    android:versionName="3.2.3">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />

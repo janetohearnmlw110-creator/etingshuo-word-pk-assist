@@ -94,11 +94,25 @@ fn build_node(
     if package != TARGET_PKG {
         return Ok(None);
     }
-    let Some(raw_text) = attrs.text.as_deref() else {
-        return Ok(None);
-    };
-    let text = normalize_text(raw_text);
-    if text.is_empty() {
+    let text = attrs
+        .text
+        .as_deref()
+        .map(|raw| normalize_text(raw))
+        .unwrap_or_default();
+    // 结算弹窗的关闭按钮可能是无文本图标：仅带 content-desc 或 resource-id
+    // 含 close 时也收集，文本留空，由 Java 侧按 desc / resource-id 匹配。
+    let has_label = !text.is_empty()
+        || attrs
+            .content_desc
+            .as_deref()
+            .map(|value| !value.is_empty())
+            .unwrap_or(false)
+        || attrs
+            .resource_id
+            .as_deref()
+            .map(|value| value.to_ascii_lowercase().contains("close"))
+            .unwrap_or(false);
+    if !has_label {
         return Ok(None);
     }
     let Some(raw_bounds) = attrs.bounds.as_deref() else {
@@ -518,6 +532,21 @@ mod tests {
         assert_eq!(nodes.len(), 1);
         assert_eq!(nodes[0].text, "A < B && \"C\" 中文");
         assert!(nodes[0].clickable);
+    }
+
+    #[test]
+    fn keeps_unlabelled_close_buttons_for_java_side() {
+        let xml = String::from("<hierarchy>")
+            + r#"<node text="" package="com.ets100.secondary" content-desc="关闭" clickable="true" bounds="[800,300][880,380]" />"#
+            + r#"<node package="com.ets100.secondary" resource-id="com.ets100.secondary:id/dialog_close" bounds="[0,0][50,50]" />"#
+            + r#"<node text="" package="com.ets100.secondary" bounds="[0,400][60,460]" />"#
+            + r#"<node text="" content-desc="关闭" package="com.other" bounds="[0,500][60,560]" />"#
+            + "</hierarchy>";
+        let nodes = parse_nodes(xml.as_bytes()).unwrap();
+        assert_eq!(nodes.len(), 2);
+        assert!(nodes[0].text.is_empty());
+        assert_eq!(nodes[0].resource_id, "com.ets100.secondary:id/dialog_close");
+        assert_eq!(nodes[1].content_desc, "关闭");
     }
 
     #[test]

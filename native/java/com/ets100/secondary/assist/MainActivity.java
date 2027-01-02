@@ -130,7 +130,7 @@ public class MainActivity extends Activity {
         TextView title = text("E听说自动答题", 26, 0xFFF8FAFC, 0);
         title.setTypeface(null, Typeface.BOLD);
         root.addView(title);
-        root.addView(text("原生 Android 版 v3.2.2 · 三种控制模式（全新包名）", 13, 0xFF94A3B8, 0), lp(-2, 4));
+        root.addView(text("原生 Android 版 v3.2.3 · 三种控制模式（全新包名）", 13, 0xFF94A3B8, 0), lp(-2, 4));
 
         statusView = text("", 14, 0xFFE2E8F0, 0);
         statusView.setBackground(rounded(0xFF1E293B, 12));
