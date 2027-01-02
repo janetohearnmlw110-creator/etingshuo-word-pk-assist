@@ -17,7 +17,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 import android.text.TextUtils;
-import android.util.Log;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -130,6 +129,7 @@ public class AssistService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        AppLog.init(this);
         instance = this;
         density = getResources().getDisplayMetrics().density;
         screenW = getResources().getDisplayMetrics().widthPixels;
@@ -138,7 +138,7 @@ public class AssistService extends Service {
         ShizukuBridge.init(this);
         WirelessDebug.init(this);
         AnswerEngine.ONLINE_LOOKUP = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_ONLINE, true);
-        Log.i(TAG, "自动答题前台服务已创建");
+        AppLog.i(TAG, "自动答题前台服务已创建");
     }
 
     @Override
@@ -146,10 +146,11 @@ public class AssistService extends Service {
         startAsForeground();
         AnswerEngine.ONLINE_LOOKUP = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_ONLINE, true);
         mode = -1;
+        AppLog.i(TAG, "服务收到启动命令，当前控制模式：" + modeName(getMode()));
         if (Settings.canDrawOverlays(this)) {
             ui.post(new Runnable() { @Override public void run() { showPanelInternal(); renderPanelForce(); } });
         } else {
-            Log.w(TAG, "缺少悬浮窗权限，等待从主界面授权后显示面板");
+            AppLog.w(TAG, "缺少悬浮窗权限，等待从主界面授权后显示面板");
         }
         return START_STICKY;
     }
@@ -180,7 +181,7 @@ public class AssistService extends Service {
                 startForeground(NOTIFICATION_ID, n);
             }
         } catch (Throwable e) {
-            Log.w(TAG, "前台通知启动失败：" + e);
+            AppLog.w(TAG, "前台通知启动失败：" + e);
         }
     }
 
@@ -189,6 +190,7 @@ public class AssistService extends Service {
 
     @Override
     public void onDestroy() {
+        AppLog.i(TAG, "前台服务销毁");
         stopRun("服务已断开", true);
         ui.post(new Runnable() { @Override public void run() { hidePanelInternal(false); } });
         instance = null;
@@ -213,12 +215,19 @@ public class AssistService extends Service {
             if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i);
             else ctx.startService(i);
         } catch (Throwable e) {
-            Log.w(TAG, "启动前台服务失败：" + e);
+            AppLog.w(TAG, "启动前台服务失败：" + e);
         }
+    }
+
+    public static String modeName(int m) {
+        if (m == MODE_SHIZUKU) return "Shizuku";
+        if (m == MODE_WIRELESS) return "自建无线调试";
+        return "系统无障碍";
     }
 
     public static void setMode(Context ctx, int m) {
         ctx.getSharedPreferences(PREFS, MODE_PRIVATE).edit().putInt(KEY_MODE, m).apply();
+        AppLog.i(TAG, "控制模式切换为：" + modeName(m));
         AssistService s = instance;
         if (s != null) s.reloadMode();
     }
@@ -299,7 +308,7 @@ public class AssistService extends Service {
         resultNextTryAt = 0;
         resetRoundTimer();
         renderPanelForce();
-        Log.i(TAG, "点击开始，启动自动对局线程（token=" + token + "）");
+        AppLog.i(TAG, "点击开始，启动自动对局线程（token=" + token + "）");
         worker = new Thread(new Runnable() {
             @Override public void run() { runLoop(token); }
         }, "ets-assist-worker");
@@ -324,7 +333,7 @@ public class AssistService extends Service {
         resetRoundTimer();
         renderPanelForce();
         if (was) {
-            Log.i(TAG, "停止运行：" + (reason == null ? "用户停止" : reason));
+            AppLog.i(TAG, "停止运行：" + (reason == null ? "用户停止" : reason));
             if (!quiet) toast("已停止，不再点击屏幕");
         }
     }
@@ -335,11 +344,11 @@ public class AssistService extends Service {
         lastProgressAt = System.currentTimeMillis();
         if (paused) {
             detail = "已暂停，点击「继续」恢复";
-            Log.i(TAG, "手动暂停");
+            AppLog.i(TAG, "手动暂停");
         } else {
             matchStartAt = System.currentTimeMillis();
             detail = "继续运行";
-            Log.i(TAG, "继续运行");
+            AppLog.i(TAG, "继续运行");
         }
         renderPanelForce();
     }
@@ -350,6 +359,7 @@ public class AssistService extends Service {
     private void setPhase(int token, String p, String d) {
         if (!isTokenAlive(token)) return;
         if (!p.equals(phase)) {
+            AppLog.i(TAG, "阶段切换 " + phase + " → " + p + (d == null || d.isEmpty() ? "" : "：" + d));
             phase = p;
             phaseSince = System.currentTimeMillis();
             lastProgressAt = phaseSince;
@@ -367,7 +377,7 @@ public class AssistService extends Service {
         paused = true;
         lastProgressAt = System.currentTimeMillis();
         detail = reason + "，点击「继续」恢复";
-        Log.i(TAG, "自动暂停：" + reason);
+        AppLog.i(TAG, "自动暂停：" + reason);
         renderPanelForce();
         toast(reason + "，已暂停");
     }
@@ -375,7 +385,7 @@ public class AssistService extends Service {
     private void failRun(int token, Throwable err) {
         if (runToken != token) return;
         String msg = String.valueOf(err == null ? "" : err.getMessage());
-        Log.e(TAG, "运行异常：" + msg, err);
+        AppLog.e(TAG, "运行异常：" + msg, err);
         runToken++;
         running = false;
         paused = false;
@@ -400,7 +410,7 @@ public class AssistService extends Service {
     }
 
     private void runLoop(int token) {
-        Log.i(TAG, "自动对局线程已启动");
+        AppLog.i(TAG, "自动对局线程已启动");
         try {
             while (isTokenAlive(token)) {
                 if (paused) { Thread.sleep(100); continue; }
@@ -432,7 +442,7 @@ public class AssistService extends Service {
         } catch (Throwable e) {
             failRun(token, e);
         } finally {
-            Log.i(TAG, "自动对局线程退出");
+            AppLog.i(TAG, "自动对局线程退出");
         }
     }
 
@@ -956,7 +966,7 @@ public class AssistService extends Service {
         if (pointInFloatPanel(cx, cy)) {
             movePanelAwayFrom(cx, cy);
             if (pointInFloatPanel(cx, cy)) {
-                Log.i(TAG, "目标点仍被悬浮窗遮挡，取消点击：(" + cx + "," + cy + ")");
+                AppLog.i(TAG, "目标点仍被悬浮窗遮挡，取消点击：(" + cx + "," + cy + ")");
                 return false;
             }
         }
@@ -1063,7 +1073,7 @@ public class AssistService extends Service {
                 resetRoundTimer();
                 detail = "已点击「开始PK」，等待匹配…";
                 renderPanel();
-                Log.i(TAG, "点击「开始PK」");
+                AppLog.i(TAG, "点击「开始PK」");
             } else {
                 detail = "点击「开始PK」未生效，将重试…"; renderPanel();
             }
@@ -1079,7 +1089,7 @@ public class AssistService extends Service {
                 inRound = false; roundCounted = false; lastQuestionKey = null;
                 resetRoundTimer();
                 detail = "已点击「再来一局」，等待匹配…"; renderPanel();
-                Log.i(TAG, "点击「再来一局/继续PK」");
+                AppLog.i(TAG, "点击「再来一局/继续PK」");
             } else {
                 detail = "点击「再来一局」未生效，将重试…"; renderPanel();
             }
@@ -1091,7 +1101,7 @@ public class AssistService extends Service {
             lobbyNextClickAt = now + 2000;
             if (clickScreenNode(entry, findClickableBounds(entry.node))) {
                 markProgress(token); detail = "正在进入「单词PK」…"; renderPanel();
-                Log.i(TAG, "点击「单词PK」入口");
+                AppLog.i(TAG, "点击「单词PK」入口");
             } else { detail = "点击「单词PK」入口未生效，将重试…"; renderPanel(); }
             return;
         }
@@ -1111,7 +1121,7 @@ public class AssistService extends Service {
         if (!"MATCHING".equals(phase)) {
             setPhase(token, "MATCHING", "匹配对手中，请稍候…");
             matchStartAt = System.currentTimeMillis();
-            Log.i(TAG, "进入匹配等待");
+            AppLog.i(TAG, "进入匹配等待");
         }
         if (System.currentTimeMillis() - matchStartAt >= MATCH_TIMEOUT_MS) onMatchTimeout(token);
     }
@@ -1119,7 +1129,7 @@ public class AssistService extends Service {
     private void onMatchTimeout(int token) throws InterruptedException {
         if (!isActive(token)) return;
         matchFailures++;
-        Log.i(TAG, "匹配超时 60 秒（连续第 " + matchFailures + " 次）");
+        AppLog.i(TAG, "匹配超时 60 秒（连续第 " + matchFailures + " 次）");
         detail = "匹配超时，正在返回重试（" + matchFailures + "/" + MAX_MATCH_FAILURES + "）";
         renderPanel();
         safeBack();
@@ -1152,7 +1162,7 @@ public class AssistService extends Service {
             skippedKey = null;
             lastQuestionKey = null;
             matchFailures = 0;
-            Log.i(TAG, "进入答题，开始新一局");
+            AppLog.i(TAG, "进入答题，开始新一局");
         }
         long now = System.currentTimeMillis();
         if (!"ANSWERING".equals(phase)) setPhase(token, "ANSWERING", "答题中");
@@ -1166,7 +1176,7 @@ public class AssistService extends Service {
             String sig = waitSig.toString();
             if (!sig.equals(lastWaitDiagSig)) {
                 lastWaitDiagSig = sig;
-                Log.i(TAG, "等待题目：题目=" + (promptInfo == null ? "未识别" : promptInfo.text) + "，选项候选 " + opts.size() + " 个");
+                AppLog.i(TAG, "等待题目：题目=" + (promptInfo == null ? "未识别" : promptInfo.text) + "，选项候选 " + opts.size() + " 个");
             }
             if (!detail.contains("等待题目")) { detail = "等待题目加载（需英文题目 + 4 个选项）…"; renderPanel(); }
             return;
@@ -1185,7 +1195,7 @@ public class AssistService extends Service {
             }
             StringBuilder rawList = new StringBuilder();
             for (int i = 0; i < opts.size(); i++) { if (i > 0) rawList.append(" / "); rawList.append(opts.get(i).raw); }
-            Log.i(TAG, "识别题目 " + (q == null ? "?" : q) + " → " + prompt + " | 选项：" + rawList);
+            AppLog.i(TAG, "识别题目 " + (q == null ? "?" : q) + " → " + prompt + " | 选项：" + rawList);
         }
 
         boolean posFb = hasPositiveFeedback(info);
@@ -1194,7 +1204,7 @@ public class AssistService extends Service {
             if (negFb) {
                 if (!pending.wrong) {
                     pending.wrong = true;
-                    Log.i(TAG, "检测到答错反馈，等待下一题");
+                    AppLog.i(TAG, "检测到答错反馈，等待下一题");
                     detail = "答错了，等待下一题…";
                     renderPanel();
                 }
@@ -1215,10 +1225,10 @@ public class AssistService extends Service {
                 if (!isActive(token)) return;
                 pending.retried = true;
                 pending.clickedAt = now;
-                Log.i(TAG, "点击后 " + CLICK_RETRY_MS + "ms 无反馈，重试一次坐标点击");
+                AppLog.i(TAG, "点击后 " + CLICK_RETRY_MS + "ms 无反馈，重试一次坐标点击");
                 boolean retryOk = tapBounds(pending.optionBounds);
                 pending.clicked = retryOk;
-                if (!retryOk) Log.i(TAG, "重试坐标点击仍未成功");
+                if (!retryOk) AppLog.i(TAG, "重试坐标点击仍未成功");
             }
             return;
         }
@@ -1237,7 +1247,7 @@ public class AssistService extends Service {
             skippedKey = key;
             detail = "无法确定「" + prompt + "」，不盲点，等待下一题";
             renderPanel();
-            Log.i(TAG, "无法确定答案，跳过（不盲点）：" + prompt);
+            AppLog.i(TAG, "无法确定答案，跳过（不盲点）：" + prompt);
             return;
         }
 
@@ -1245,14 +1255,14 @@ public class AssistService extends Service {
         if (verify == null || !isActive(token)) return;
         ScreenInfo vi = detectScreenInfo(verify);
         if (!"ANSWERING".equals(vi.phase) || vi.prompt == null || vi.options.size() != 4) {
-            Log.i(TAG, "点击前界面已变化，放弃本次点击");
+            AppLog.i(TAG, "点击前界面已变化，放弃本次点击");
             return;
         }
         String vkey = makeQuestionKey(vi.progress, vi.prompt.text, vi.options);
-        if (!vkey.equals(key)) { Log.i(TAG, "点击前题目已切换，放弃本次点击"); return; }
+        if (!vkey.equals(key)) { AppLog.i(TAG, "点击前题目已切换，放弃本次点击"); return; }
         AnswerEngine.Option targetOpt = null;
         for (AnswerEngine.Option o : vi.options) if (o.raw.equals(ans.option.raw)) { targetOpt = o; break; }
-        if (targetOpt == null) { Log.i(TAG, "点击前目标选项已消失，放弃本次点击"); return; }
+        if (targetOpt == null) { AppLog.i(TAG, "点击前目标选项已消失，放弃本次点击"); return; }
 
         long elapsed = System.currentTimeMillis() - startedAt;
         Pending p = new Pending();
@@ -1264,11 +1274,11 @@ public class AssistService extends Service {
         lastProgressAt = System.currentTimeMillis();
         detail = "第" + (q == null ? "?" : q) + "题 → " + targetOpt.raw;
         renderPanel();
-        Log.i(TAG, "作答 " + (q == null ? "?" : q) + "：" + prompt + " → " + targetOpt.raw + "（" + ans.reason + "，" + elapsed + "ms）");
+        AppLog.i(TAG, "作答 " + (q == null ? "?" : q) + "：" + prompt + " → " + targetOpt.raw + "（" + ans.reason + "，" + elapsed + "ms）");
         freezeAnswerTimer();
         boolean clicked = clickOptionNode(targetOpt);
         p.clicked = clicked;
-        if (!clicked) Log.i(TAG, "选项点击未生效，800ms 后将自动重试一次");
+        if (!clicked) AppLog.i(TAG, "选项点击未生效，800ms 后将自动重试一次");
     }
 
     private void settlePending(int token, String why) {
@@ -1281,14 +1291,14 @@ public class AssistService extends Service {
         if (System.currentTimeMillis() - p.clickedAt <= 3500) {
             addRoundScore(token, 10, why == null ? "题目已推进" : why);
         } else {
-            Log.i(TAG, "题目推进但未捕捉到答对/答错反馈，且距点击较久，本局不计分");
+            AppLog.i(TAG, "题目推进但未捕捉到答对/答错反馈，且距点击较久，本局不计分");
         }
     }
 
     private void addRoundScore(int token, int delta, String why) {
         if (!isTokenAlive(token)) return;
         roundScore += delta;
-        Log.i(TAG, "[计分] +" + delta + " → 本局 " + roundScore + " 分（" + why + "）");
+        AppLog.i(TAG, "[计分] +" + delta + " → 本局 " + roundScore + " 分（" + why + "）");
         renderPanel();
     }
 
@@ -1311,7 +1321,7 @@ public class AssistService extends Service {
             setPhase(token, "RESULT", "结算中…");
             resultNextTryAt = 0;
             resultBlindTries = 0;
-            Log.i(TAG, "进入结算页");
+            AppLog.i(TAG, "进入结算页");
         }
         if (!roundCounted) {
             settlePending(token, "进入结算");
@@ -1324,7 +1334,7 @@ public class AssistService extends Service {
             String roundTimeText = formatDuration(getRoundElapsedMs(), false);
             roundsPlayed++;
             String outcome = detectOutcome(info);
-            Log.i(TAG, "[对局结束] 第 " + roundsPlayed + " 局 | 本局得分 " + roundScore + " | 本局用时 " + roundTimeText + " | 结果：" + outcome);
+            AppLog.i(TAG, "[对局结束] 第 " + roundsPlayed + " 局 | 本局得分 " + roundScore + " | 本局用时 " + roundTimeText + " | 结果：" + outcome);
             detail = "第 " + roundsPlayed + " 局结束：" + roundScore + " 分 · 用时 " + roundTimeText + " · " + outcome;
             renderPanel();
             if (roundsPlayed % REST_EVERY_ROUNDS == 0) {
@@ -1346,7 +1356,7 @@ public class AssistService extends Service {
             if (waitResultGone(token, 900)) { setPhase(token, "LOBBY", "已关闭结算页，准备下一局"); return; }
         }
         if (!isActive(token)) return;
-        Log.i(TAG, "关闭按钮未生效，执行返回");
+        AppLog.i(TAG, "关闭按钮未生效，执行返回");
         safeBack();
         if (waitResultGone(token, 900)) { setPhase(token, "LOBBY", "已返回，准备下一局"); return; }
         if (!isActive(token)) return;
@@ -1361,13 +1371,13 @@ public class AssistService extends Service {
             Rect b = detailBtn.clickBounds != null ? detailBtn.clickBounds : detailBtn.bounds;
             int x = Math.min(Math.max(b.right + Math.round(screenW * 0.02f), 40), screenW - 40);
             int y = Math.min(Math.max(b.top - Math.round(screenH * 0.176f), 80), screenH - 40);
-            Log.i(TAG, "结算页兜底点击 × 附近：(" + x + "," + y + ")");
+            AppLog.i(TAG, "结算页兜底点击 × 附近：(" + x + "," + y + ")");
             tapBounds(new Rect(x - 2, y - 2, x + 2, y + 2));
             if (waitResultGone(token, 900)) { setPhase(token, "LOBBY", "已关闭结算页，准备下一局"); return; }
         }
         resultNextTryAt = System.currentTimeMillis() + 1500;
         detail = "结算页暂未关闭，稍后重试…"; renderPanel();
-        Log.i(TAG, "结算页关闭失败，1.5 秒后重试");
+        AppLog.i(TAG, "结算页关闭失败，1.5 秒后重试");
     }
 
     // ------------------------------------------------------------------ 计时
@@ -1475,7 +1485,7 @@ public class AssistService extends Service {
             return;
         }
         if (!Settings.canDrawOverlays(this)) {
-            Log.w(TAG, "没有悬浮窗权限");
+            AppLog.w(TAG, "没有悬浮窗权限");
             return;
         }
         try {
@@ -1630,7 +1640,7 @@ public class AssistService extends Service {
             overlayRoot.post(new Runnable() { @Override public void run() { updatePanelMetrics(); } });
             ui.postDelayed(timeTicker, 100);
         } catch (Throwable e) {
-            Log.e(TAG, "创建悬浮窗失败：" + e, e);
+            AppLog.e(TAG, "创建悬浮窗失败：" + e, e);
             toast("悬浮窗创建失败，请检查悬浮窗权限");
         }
     }
@@ -1814,7 +1824,7 @@ public class AssistService extends Service {
             tvStatus.setTextColor(statusColor);
             if (tvBubbleDot != null) tvBubbleDot.setTextColor(dotColor);
         } catch (Throwable e) {
-            Log.w(TAG, "刷新悬浮窗失败：" + e);
+            AppLog.w(TAG, "刷新悬浮窗失败：" + e);
         }
     }
 
