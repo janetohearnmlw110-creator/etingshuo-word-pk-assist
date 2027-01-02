@@ -3,6 +3,10 @@ package com.ets100.secondary.assist;
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -32,6 +36,9 @@ import android.widget.Toast;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 import com.ets100.secondary.assist.wireless.WirelessDebug;
 
 import java.util.List;
@@ -45,6 +52,7 @@ public class MainActivity extends Activity {
     private LinearLayout accessPanel, shizukuPanel, wirelessPanel;
     private RadioButton rbAccess, rbShizuku, rbWireless;
     private String pendingExportJson;
+    private String pendingLogText;
     private String lastStatusText = "";
     private String lastAccessText = "";
     private String lastShizukuText = "";
@@ -52,6 +60,9 @@ public class MainActivity extends Activity {
 
     private static final int REQUEST_EXPORT = 4001;
     private static final int REQUEST_IMPORT = 4002;
+    private static final int REQUEST_EXPORT_LOG = 4003;
+    private static final int LOG_VIEW_MAX_CHARS = 40000;
+    private static final String TAG = AppLog.TAG;
     private EditText etPairPort, etPairCode, etConnectPort, etHost;
     private CheckBox cbOnline;
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -143,6 +154,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        AppLog.init(this);
+        AppLog.i(TAG, "主界面已打开");
         ShizukuBridge.init(this);
         WirelessDebug.init(this);
 
@@ -281,6 +294,7 @@ public class MainActivity extends Activity {
         btnDisconnect.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 WirelessDebug.disconnect();
+                AppLog.i(TAG, "无线调试已断开");
                 toast("无线调试已断开");
                 updateStatus();
             }
@@ -351,6 +365,35 @@ public class MainActivity extends Activity {
         prefCard.addView(backupRow, lp(-2, 10));
         prefCard.addView(text("备份自动收录的生词，换设备前建议先导出。", 11, 0xFF94A3B8, 0), lp(-2, 8));
         root.addView(prefCard, lp(-2, 8));
+
+        // ---------------- 运行日志 ----------------
+        root.addView(sectionTitle("运行日志"), lp(-2, 22));
+        LinearLayout logCard = card();
+        logCard.addView(text("记录服务启停、模式切换、对局状态与答题过程，仅保存在本机应用私有目录，不会上传。", 12, 0xFF94A3B8, 0));
+
+        LinearLayout logRow = new LinearLayout(this);
+        logRow.setOrientation(LinearLayout.HORIZONTAL);
+        TextView btnViewLog = button("查看日志", 0xFF334155);
+        btnViewLog.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { showLogDialog(); }
+        });
+        TextView btnExportLog = button("导出日志", 0xFF334155);
+        btnExportLog.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { exportLog(); }
+        });
+        LinearLayout.LayoutParams lvLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+        lvLp.rightMargin = dp(8);
+        logRow.addView(btnViewLog, lvLp);
+        logRow.addView(btnExportLog, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        logCard.addView(logRow, lp(-2, 10));
+
+        TextView btnClearLog = button("清空日志", 0xFF334155);
+        btnClearLog.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { confirmClearLog(); }
+        });
+        logCard.addView(btnClearLog, lp(-2, 8));
+        logCard.addView(text("日志文件：应用私有目录 logs/assist.log，256 KB 自动滚动，最多保留约 768 KB。", 11, 0xFF94A3B8, 0), lp(-2, 8));
+        root.addView(logCard, lp(-2, 8));
 
         // ---------------- 快速操作 ----------------
         root.addView(sectionTitle("快速操作"), lp(-2, 22));
@@ -438,10 +481,13 @@ public class MainActivity extends Activity {
             return;
         }
         wirelessStatus.setText("正在配对…");
+        AppLog.i(TAG, "开始无线调试配对：host=" + (pairHost.isEmpty() ? "127.0.0.1" : pairHost)
+                + "，配对端口=" + (typedPort > 0 ? String.valueOf(typedPort) : "自动发现"));
         new Thread(new Runnable() {
             @Override public void run() {
                 int port = typedPort > 0 ? typedPort : WirelessDebug.discoverPairPort(MainActivity.this);
                 if (port <= 0) {
+                    AppLog.w(TAG, "无线调试配对失败：未发现配对端口");
                     ui.post(new Runnable() { @Override public void run() {
                         wirelessStatus.setText("未发现配对端口：请打开「使用配对码配对设备」弹窗，并手动填写弹窗里的端口后重试。");
                     } });
@@ -449,6 +495,7 @@ public class MainActivity extends Activity {
                 }
                 final WirelessDebug.PairResult r = WirelessDebug.pair(MainActivity.this,
                         pairHost.isEmpty() ? "127.0.0.1" : pairHost, port, code);
+                AppLog.i(TAG, r.ok ? "无线调试配对成功（端口 " + port + "）" : "无线调试配对失败：" + r.message);
                 ui.post(new Runnable() { @Override public void run() {
                     toast(r.message);
                     wirelessStatus.setText(r.ok ? "配对成功（端口 " + port + "）。请关闭弹窗，填写无线调试主页端口后点「连接」。" : "配对失败：" + r.message);
@@ -467,16 +514,21 @@ public class MainActivity extends Activity {
             return;
         }
         wirelessStatus.setText("正在连接…");
+        AppLog.i(TAG, "开始连接无线调试：host=" + (host.isEmpty() ? "127.0.0.1" : host)
+                + "，端口=" + (typedPort > 0 ? String.valueOf(typedPort) : "自动发现"));
         new Thread(new Runnable() {
             @Override public void run() {
                 int port = typedPort > 0 ? typedPort : WirelessDebug.discoverConnectPort(MainActivity.this);
                 if (port <= 0) {
+                    AppLog.w(TAG, "无线调试连接失败：未发现端口");
                     ui.post(new Runnable() { @Override public void run() {
                         wirelessStatus.setText("未发现无线调试端口：请在无线调试主页查看「IP 地址和端口」，把端口填入「连接端口」后重试。");
                     } });
                     return;
                 }
                 final boolean ok = WirelessDebug.connect(MainActivity.this, host, port);
+                AppLog.i(TAG, ok ? "无线调试已连接：" + (host.isEmpty() ? "127.0.0.1" : host) + ":" + port
+                        : "无线调试连接失败：" + WirelessDebug.lastError());
                 if (ok) {
                     getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                             .putString(KEY_CONNECT_PORT, String.valueOf(port))
@@ -496,6 +548,7 @@ public class MainActivity extends Activity {
     }
 
     private void showOverlay() {
+        AppLog.i(TAG, "点击显示悬浮窗并启动服务：模式=" + AssistService.modeName(selectedMode()));
         if (!Settings.canDrawOverlays(this)) {
             toast("请先开启悬浮窗权限");
             try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); }
@@ -550,6 +603,86 @@ public class MainActivity extends Activity {
         Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
     }
 
+    // ------------------------------------------------------------------ 运行日志
+
+    private void showLogDialog() {
+        String content = AppLog.readTail(LOG_VIEW_MAX_CHARS);
+        if (content == null || content.trim().isEmpty()) content = "（暂无日志）";
+        final String shown = content;
+        final TextView tv = text(shown, 11, 0xFFE2E8F0, 0);
+        tv.setTypeface(Typeface.MONOSPACE);
+        tv.setTextIsSelectable(true);
+        tv.setLineSpacing(dp(2), 1f);
+        int pad = dp(12);
+        tv.setPadding(pad, pad, pad, pad);
+        final ScrollView sv = new ScrollView(this);
+        sv.setBackgroundColor(0xFF0F172A);
+        sv.addView(tv);
+        AlertDialog dlg = new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle("运行日志")
+                .setView(sv)
+                .setPositiveButton("关闭", null)
+                .setNeutralButton("复制", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int which) {
+                        copyText("运行日志", shown);
+                        toast("日志已复制到剪贴板");
+                    }
+                })
+                .create();
+        dlg.show();
+        try {
+            if (dlg.getWindow() != null) {
+                android.view.WindowManager.LayoutParams wlp = dlg.getWindow().getAttributes();
+                wlp.height = Math.round(getResources().getDisplayMetrics().heightPixels * 0.72f);
+                dlg.getWindow().setAttributes(wlp);
+            }
+        } catch (Throwable ignored) {}
+        sv.post(new Runnable() {
+            @Override public void run() { sv.fullScroll(View.FOCUS_DOWN); }
+        });
+    }
+
+    private void copyText(String label, String value) {
+        try {
+            ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText(label, value));
+        } catch (Throwable ignored) {}
+    }
+
+    private void exportLog() {
+        try {
+            pendingLogText = AppLog.readAll();
+            if (pendingLogText == null || pendingLogText.trim().isEmpty()) {
+                pendingLogText = null;
+                toast("暂无日志可导出");
+                return;
+            }
+            Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("text/plain");
+            i.putExtra(Intent.EXTRA_TITLE, "etingshuo-log-"
+                    + new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date()) + ".txt");
+            startActivityForResult(i, REQUEST_EXPORT_LOG);
+        } catch (Throwable e) {
+            pendingLogText = null;
+            toast("导出日志失败：" + e.getMessage());
+        }
+    }
+
+    private void confirmClearLog() {
+        new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle("清空日志")
+                .setMessage("确定清空本机保存的全部运行日志吗？")
+                .setNegativeButton("取消", null)
+                .setPositiveButton("清空", new DialogInterface.OnClickListener() {
+                    @Override public void onClick(DialogInterface d, int which) {
+                        boolean ok = AppLog.clear();
+                        toast(ok ? "日志已清空" : "清空日志失败");
+                    }
+                })
+                .show();
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
@@ -594,11 +727,24 @@ public class MainActivity extends Activity {
                 out.write(pendingExportJson.getBytes("UTF-8"));
                 out.flush();
                 out.close();
+                AppLog.i(TAG, "词库已导出");
                 toast("词库已导出");
             } catch (Throwable e) {
+                AppLog.w(TAG, "导出词库失败：" + e.getMessage());
                 toast("导出失败：" + e.getMessage());
             }
             pendingExportJson = null;
+        } else if (requestCode == REQUEST_EXPORT_LOG && pendingLogText != null) {
+            try {
+                OutputStream out = getContentResolver().openOutputStream(uri);
+                out.write(pendingLogText.getBytes("UTF-8"));
+                out.flush();
+                out.close();
+                toast("日志已导出");
+            } catch (Throwable e) {
+                toast("导出日志失败：" + e.getMessage());
+            }
+            pendingLogText = null;
         } else if (requestCode == REQUEST_IMPORT) {
             try {
                 InputStream in = getContentResolver().openInputStream(uri);
@@ -611,11 +757,14 @@ public class MainActivity extends Activity {
                 if (new WordBank(this).importReplace(json)) {
                     AssistService svc = AssistService.getInstance();
                     if (svc != null) svc.reloadWordBank();
+                    AppLog.i(TAG, "词库已导入并生效");
                     toast("词库已导入并生效");
                 } else {
+                    AppLog.w(TAG, "词库导入失败：文件不是有效的词库 JSON");
                     toast("导入失败：文件不是有效的词库 JSON");
                 }
             } catch (Throwable e) {
+                AppLog.w(TAG, "词库导入失败：" + e.getMessage());
                 toast("导入失败：" + e.getMessage());
             }
         }
