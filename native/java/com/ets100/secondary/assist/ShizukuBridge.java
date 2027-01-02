@@ -2,6 +2,7 @@ package com.ets100.secondary.assist;
 
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.util.Log;
 
 import rikka.shizuku.Shizuku;
 
@@ -24,25 +25,25 @@ public final class ShizukuBridge {
             Shizuku.addBinderReceivedListenerSticky(new Shizuku.OnBinderReceivedListener() {
                 @Override public void onBinderReceived() {
                     lastStatus = "Shizuku 服务已连接";
-                    AppLog.i(TAG, lastStatus);
+                    Log.i(TAG, lastStatus);
                 }
             });
             Shizuku.addBinderDeadListener(new Shizuku.OnBinderDeadListener() {
                 @Override public void onBinderDead() {
                     lastStatus = "Shizuku 服务已断开";
-                    AppLog.i(TAG, lastStatus);
+                    Log.i(TAG, lastStatus);
                 }
             });
             Shizuku.addRequestPermissionResultListener(new Shizuku.OnRequestPermissionResultListener() {
                 @Override public void onRequestPermissionResult(int requestCode, int grantResult) {
                     if (requestCode != REQUEST_CODE) return;
                     lastStatus = grantResult == PackageManager.PERMISSION_GRANTED ? "已获得 Shizuku 授权" : "Shizuku 授权被拒绝";
-                    AppLog.i(TAG, lastStatus);
+                    Log.i(TAG, lastStatus);
                 }
             });
         } catch (Throwable e) {
             lastStatus = "Shizuku API 初始化失败：" + e;
-            AppLog.w(TAG, lastStatus);
+            Log.w(TAG, lastStatus);
         }
     }
 
@@ -101,7 +102,7 @@ public final class ShizukuBridge {
             try { p.waitFor(); } catch (Throwable ignored) {}
             return sb.toString();
         } catch (Throwable e) {
-            AppLog.w(TAG, "Shizuku 执行失败：" + e);
+            Log.w(TAG, "Shizuku 执行失败：" + e);
             return "";
         }
     }

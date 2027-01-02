@@ -9,8 +9,6 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 
-import com.ets100.secondary.assist.AppLog;
-
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -21,7 +19,6 @@ import java.util.concurrent.TimeUnit;
  */
 public class AccessibilityBridge extends android.accessibilityservice.AccessibilityService {
     private static final String TARGET_PKG = "com.ets100.secondary";
-    private static final String TAG = AppLog.TAG;
     private static volatile AccessibilityBridge instance;
 
     public static AccessibilityBridge getInstance() { return instance; }
@@ -29,9 +26,7 @@ public class AccessibilityBridge extends android.accessibilityservice.Accessibil
     @Override
     public void onServiceConnected() {
         super.onServiceConnected();
-        AppLog.init(this);
         instance = this;
-        AppLog.i(TAG, "系统无障碍服务已连接");
         try {
             AccessibilityServiceInfo info = getServiceInfo();
             if (info != null) {
@@ -46,7 +41,6 @@ public class AccessibilityBridge extends android.accessibilityservice.Accessibil
 
     @Override
     public void onDestroy() {
-        AppLog.i(TAG, "系统无障碍服务已断开");
         instance = null;
         super.onDestroy();
     }
