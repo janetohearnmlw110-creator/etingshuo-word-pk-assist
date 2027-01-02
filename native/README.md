@@ -1,4 +1,4 @@
-# 原生 Android 版（v3.2.3）
+# 原生 Android 版（v3.2.4）
 
 不依赖 AutoX.js 的原生实现（Java 业务层 + Rust 解析核心），支持三种控制模式：
 
@@ -10,7 +10,7 @@
 
 ## 目录
 
-- `AndroidManifest.xml`：应用包名 `com.etsassist.wordpk`，`versionCode 21 / versionName 3.2.3`（v3.2.0 起更换包名与签名以摆脱旧包名的历史灰名单信誉）；声明前台服务、无障碍服务、ShizukuProvider 及所需权限。应用内 Java 类名保持 `com.ets100.secondary.assist.*`，构建时用 aapt2 的 custom-package 参数固定 R 类包名。
+- `AndroidManifest.xml`：应用包名 `com.etsassist.wordpk`，`versionCode 22 / versionName 3.2.4`（v3.2.0 起更换包名与签名以摆脱旧包名的历史灰名单信誉）；声明前台服务、无障碍服务、ShizukuProvider 及所需权限，并通过 `<queries>` 声明 E听说中学与 Shizuku 的包可见性。应用内 Java 类名保持 `com.ets100.secondary.assist.*`，构建时用 aapt2 的 custom-package 参数固定 R 类包名。
 - `res/`：应用名、主题、图标、无障碍服务配置。
 - `java/com/ets100/secondary/assist/AssistService.java`：前台服务；悬浮窗、状态机、三种后端调度、点击/读屏适配。
 - `java/com/ets100/secondary/assist/AnswerEngine.java`：本地词库/词形/模糊/词性/音译/在线词典匹配。
@@ -47,7 +47,7 @@ KS_PASS=android KEY_ALIAS=androiddebugkey \
 bash native/build_apk.sh
 ```
 
-默认输出到仓库根目录 `E听说自动答题-v3.2.3.apk`。可用 `BUILD_DIR`、`OUT_APK` 覆盖构建目录和输出路径。`native/libs/` 中的 jar 会随 d8 一起转换进 `classes.dex`；`libs/jni/<abi>/*.so` 与构建时生成的 `libwordpk_core.so` 会打入 APK 的 `lib/<abi>/`；Manifest 已设置 `extractNativeLibs=true`。Rust 核心使用 `--offline --locked` 构建，两个 ABI 均设置 `-Wl,-z,max-page-size=16384`。
+默认输出到仓库根目录 `E听说自动答题-v3.2.4.apk`。可用 `BUILD_DIR`、`OUT_APK` 覆盖构建目录和输出路径。`native/libs/` 中的 jar 会随 d8 一起转换进 `classes.dex`；`libs/jni/<abi>/*.so` 与构建时生成的 `libwordpk_core.so` 会打入 APK 的 `lib/<abi>/`；Manifest 已设置 `extractNativeLibs=true`。Rust 核心使用 `--offline --locked` 构建，两个 ABI 均设置 `-Wl,-z,max-page-size=16384`。
 
 ## 模式说明与限制
 
@@ -56,6 +56,11 @@ bash native/build_apk.sh
 - **自建无线调试**：要求 Android 11+ 且系统无线调试已开启。首次用 6 位配对码配对；之后填写无线调试主页端口连接。端口在关闭/重启无线调试后会变化；配对身份保存在应用私有目录。
 - **读屏速度**：Shizuku / 无线调试使用 `uiautomator dump`，单次 dump 通常比无障碍节点读取慢；状态机已把非无障碍模式的轮询间隔放宽到 250ms。
 - **未真机验证**：本版本完成了编译、打包、签名与静态检查；三种模式的实际授权、配对、读屏与整局答题仍需在真机上验证。
+
+## v3.2.4 打开 E听说中学修复
+
+- 新版 E听说中学（8.0.16.3068，包名仍为 `com.ets100.secondary`，启动 Activity 为 `com.ets100.secondary.ui.main.SplashScreenActivity`）在 Android 11+ 上受包可见性过滤影响：`getLaunchIntentForPackage` 返回 null，按钮误报「未安装」。
+- 修复：Manifest 增加 `<queries>` 声明 `com.ets100.secondary` 与 `moe.shizuku.privileged.api`；`MainActivity.openTargetApp()` 在 `getLaunchIntentForPackage` 为空时显式构造 `SplashScreenActivity` 的 MAIN/LAUNCHER Intent 兜底，并捕获启动异常给出提示。
 
 ## v3.2.3 结算页关闭修复
 

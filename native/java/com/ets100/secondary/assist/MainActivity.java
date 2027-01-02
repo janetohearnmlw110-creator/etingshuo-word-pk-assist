@@ -59,6 +59,8 @@ public class MainActivity extends Activity {
     private static final String PREFS = "assist";
     private static final String KEY_CONNECT_PORT = "wireless_connect_port";
     private static final String KEY_HOST = "wireless_host";
+    private static final String TARGET_PKG = "com.ets100.secondary";
+    private static final String TARGET_LAUNCH_ACTIVITY = "com.ets100.secondary.ui.main.SplashScreenActivity";
 
     private final Runnable refresh = new Runnable() {
         @Override public void run() {
@@ -130,7 +132,7 @@ public class MainActivity extends Activity {
         TextView title = text("E听说自动答题", 26, 0xFFF8FAFC, 0);
         title.setTypeface(null, Typeface.BOLD);
         root.addView(title);
-        root.addView(text("原生 Android 版 v3.2.3 · 三种控制模式（全新包名）", 13, 0xFF94A3B8, 0), lp(-2, 4));
+        root.addView(text("原生 Android 版 v3.2.4 · 三种控制模式（全新包名）", 13, 0xFF94A3B8, 0), lp(-2, 4));
 
         statusView = text("", 14, 0xFFE2E8F0, 0);
         statusView.setBackground(rounded(0xFF1E293B, 12));
@@ -332,9 +334,7 @@ public class MainActivity extends Activity {
         TextView btnOpen = button("打开 E听说中学", 0xFF334155);
         btnOpen.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                Intent launch = getPackageManager().getLaunchIntentForPackage("com.ets100.secondary");
-                if (launch == null) toast("未安装 E听说中学");
-                else startActivity(launch);
+                openTargetApp();
             }
         });
         root.addView(btnOpen, lp(-2, 10));
@@ -483,6 +483,28 @@ public class MainActivity extends Activity {
         }
         AssistService.start(this);
         toast("悬浮窗已启动，请切到 E听说中学 → 单词PK 后点「开始」");
+    }
+
+    private void openTargetApp() {
+        PackageManager pm = getPackageManager();
+        Intent launch = pm.getLaunchIntentForPackage(TARGET_PKG);
+        if (launch == null) {
+            // 兜底：显式启动新版 E听说中学的启动 Activity
+            launch = new Intent(Intent.ACTION_MAIN);
+            launch.addCategory(Intent.CATEGORY_LAUNCHER);
+            launch.setClassName(TARGET_PKG, TARGET_LAUNCH_ACTIVITY);
+            if (launch.resolveActivity(pm) == null) launch = null;
+        }
+        if (launch == null) {
+            toast("未安装 E听说中学");
+            return;
+        }
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            startActivity(launch);
+        } catch (Throwable e) {
+            toast("打开 E听说中学失败：" + e.getMessage());
+        }
     }
 
     private static int parseInt(String s) {
