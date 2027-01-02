@@ -13,6 +13,7 @@
 - `AndroidManifest.xml`：应用包名 `com.etsassist.wordpk`，`versionCode 23 / versionName 3.2.5`（v3.2.0 起更换包名与签名以摆脱旧包名的历史灰名单信誉）；声明前台服务、无障碍服务、ShizukuProvider 及所需权限，并通过 `<queries>` 声明 E听说中学与 Shizuku 的包可见性。应用内 Java 类名保持 `com.ets100.secondary.assist.*`，构建时用 aapt2 的 custom-package 参数固定 R 类包名。
 - `res/`：应用名、主题、图标、无障碍服务配置。
 - `java/com/ets100/secondary/assist/AssistService.java`：前台服务；悬浮窗、状态机、三种后端调度、点击/读屏适配。
+- `java/com/ets100/secondary/assist/AppLog.java`：应用内运行日志；同时写 logcat 与本地滚动文件，供主界面查看、复制、导出与清空。
 - `java/com/ets100/secondary/assist/AnswerEngine.java`：本地词库/词形/模糊/词性/音译/在线词典匹配。
 - `java/com/ets100/secondary/assist/WordBank.java`：词库加载、同义词归并、自动收录、原子写盘。
 - `java/com/ets100/secondary/assist/MainActivity.java`：三模式选择、授权/配对/连接 UI 与状态页。
@@ -56,6 +57,13 @@ bash native/build_apk.sh
 - **自建无线调试**：要求 Android 11+ 且系统无线调试已开启。首次用 6 位配对码配对；之后填写无线调试主页端口连接。端口在关闭/重启无线调试后会变化；配对身份保存在应用私有目录。
 - **读屏速度**：Shizuku / 无线调试使用 `uiautomator dump`，单次 dump 通常比无障碍节点读取慢；状态机已把非无障碍模式的轮询间隔放宽到 250ms。
 - **未真机验证**：本版本完成了编译、打包、签名与静态检查；三种模式的实际授权、配对、读屏与整局答题仍需在真机上验证。
+
+## 运行日志（源码已合入，重新构建 APK 后生效）
+
+- 新增 `AppLog`：`AppLog.i / w / e / d` 同时输出到 logcat 与本地文件，日志保存在应用私有目录 `files/logs/assist.log`；单文件超过 256 KB 自动滚动为 `assist.log.1`、`assist.log.2`（最多保留 2 个备份，合计不超过约 768 KB）。日志仅保存在本机，不上传；写入失败不影响业务逻辑。
+- 原 `android.util.Log` 调用全部改为 `AppLog`，并补充关键日志点：服务创建/启动/销毁、控制模式切换、对局阶段切换、无线调试配对与连接、词库导入导出、无障碍服务连接/断开等。
+- 主界面新增「运行日志」卡片：**查看日志**（最近 4 万字符，可复制）、**导出日志**（通过系统文件选择器另存为 `etingshuo-log-yyyyMMdd-HHmmss.txt`）、**清空日志**（二次确认）。
+- v3.2.5 的 APK 尚未包含此功能；在具备 JDK 17 / Android SDK / NDK / Rust 的机器上重新执行 `bash native/build_apk.sh` 即可打入新包。
 
 ## v3.2.5 主界面 UI 整理
 
