@@ -1,6 +1,7 @@
 package com.ets100.secondary.assist;
 
 import android.content.Context;
+import android.util.Log;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -143,7 +144,7 @@ public final class WordBank {
         loadAssetWords();
         copyAssetIfMissing();
         loadExternalFile();
-        AppLog.i(TAG, "词库就绪：索引键 " + dictKeys.size() + " 个，词库文件 " + wordFile.getAbsolutePath());
+        Log.i(TAG, "词库就绪：索引键 " + dictKeys.size() + " 个，词库文件 " + wordFile.getAbsolutePath());
     }
 
     // ------------------------------------------------------------------ 文本工具
@@ -323,9 +324,9 @@ public final class WordBank {
         try {
             String raw = readAsset(context, ASSET_NAME);
             int n = addJsonEntries(wordsFromJson(raw));
-            AppLog.i(TAG, "已加载内置词库 " + n + " 条");
+            Log.i(TAG, "已加载内置词库 " + n + " 条");
         } catch (Exception e) {
-            AppLog.w(TAG, "内置词库读取失败：" + e);
+            Log.w(TAG, "内置词库读取失败：" + e);
         }
     }
 
@@ -354,9 +355,9 @@ public final class WordBank {
                 out.close();
                 in.close();
             }
-            AppLog.i(TAG, "已复制内置词库到 " + wordFile.getAbsolutePath());
+            Log.i(TAG, "已复制内置词库到 " + wordFile.getAbsolutePath());
         } catch (Exception e) {
-            AppLog.w(TAG, "复制内置词库失败：" + e);
+            Log.w(TAG, "复制内置词库失败：" + e);
         }
     }
 
@@ -364,9 +365,9 @@ public final class WordBank {
         if (!wordFile.exists()) return;
         try {
             int n = addJsonEntries(wordsFromJson(readUtf8(wordFile)));
-            AppLog.i(TAG, "已加载本地词库 " + n + " 条：" + wordFile.getAbsolutePath());
+            Log.i(TAG, "已加载本地词库 " + n + " 条：" + wordFile.getAbsolutePath());
         } catch (Exception e) {
-            AppLog.w(TAG, "本地词库读取失败（已保留原文件）：" + e);
+            Log.w(TAG, "本地词库读取失败（已保留原文件）：" + e);
         }
     }
 
@@ -395,7 +396,7 @@ public final class WordBank {
             reload();
             return true;
         } catch (Exception e) {
-            AppLog.w(TAG, "词库导入失败（原词库保持不变）：" + e);
+            Log.w(TAG, "词库导入失败（原词库保持不变）：" + e);
             return false;
         }
     }
@@ -549,7 +550,7 @@ public final class WordBank {
             if (!data.has("description")) data.put("description", "E听说单词PK 自动积累词库");
             return data;
         } catch (Exception e) {
-            AppLog.w(TAG, "本地词库解析失败，已跳过本次自动收录（避免覆盖原文件）：" + e);
+            Log.w(TAG, "本地词库解析失败，已跳过本次自动收录（避免覆盖原文件）：" + e);
             return null;
         }
     }
@@ -580,9 +581,9 @@ public final class WordBank {
                 if (wordFile.exists()) wordFile.delete();
                 bak.renameTo(wordFile);
             }
-            AppLog.w(TAG, "词库替换失败，已保留原词库：" + wordFile.getAbsolutePath());
+            Log.w(TAG, "词库替换失败，已保留原词库：" + wordFile.getAbsolutePath());
         } catch (Exception e) {
-            AppLog.w(TAG, "词库临时文件写入失败：" + e);
+            Log.w(TAG, "词库临时文件写入失败：" + e);
             try {
                 if (bak.exists() && !wordFile.exists()) bak.renameTo(wordFile);
             } catch (Exception ignored) {}
@@ -641,10 +642,10 @@ public final class WordBank {
             data.put("version", data.optInt("version", 1) + 1);
             if (!saveWordBankData(data)) return false;
             addEntry(entry);
-            AppLog.i(TAG, "已自动收录生词「" + p + "」→ " + (parsed.pos.isEmpty() ? "" : join(parsed.pos, "/") + ". ") + gloss + "（" + (why == null ? "答对" : why) + "）");
+            Log.i(TAG, "已自动收录生词「" + p + "」→ " + (parsed.pos.isEmpty() ? "" : join(parsed.pos, "/") + ". ") + gloss + "（" + (why == null ? "答对" : why) + "）");
             return true;
         } catch (Exception e) {
-            AppLog.w(TAG, "自动收录生词失败（已忽略）：" + e);
+            Log.w(TAG, "自动收录生词失败（已忽略）：" + e);
             return false;
         }
     }

@@ -1,6 +1,7 @@
 package com.ets100.secondary.assist;
 
 import android.graphics.Rect;
+import android.util.Log;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -323,9 +324,9 @@ public final class AnswerEngine {
             });
             text = f.get(ONLINE_TIMEOUT_MS, TimeUnit.MILLISECONDS);
         } catch (TimeoutException e) {
-            AppLog.d(TAG, "在线词典超时（" + ONLINE_TIMEOUT_MS + "ms）：" + key);
+            Log.d(TAG, "在线词典超时（" + ONLINE_TIMEOUT_MS + "ms）：" + key);
         } catch (Exception e) {
-            AppLog.d(TAG, "在线词典查询失败：" + key + " " + e);
+            Log.d(TAG, "在线词典查询失败：" + key + " " + e);
         }
         onlineCacheSet(key, text, System.currentTimeMillis());
         return text;
